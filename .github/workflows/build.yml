@@ -1,0 +1,50 @@
+name: Build NGK
+on:
+  push:
+    branches: [stage1-337]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev
+          git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
+      - name: Build
+        run: |
+          export PATH="$HOME/clang/bin:$PATH" ARCH=arm64
+          M="make O=out CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- HOSTCFLAGS=-fcommon"
+          $M nogravity_defconfig
+          $M -j$(nproc) 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md
+          cp out/arch/arm64/boot/Image.gz-dtb ak3/
+          cat > ak3/anykernel.sh <<'AK'
+          properties() { '
+          kernel.string=NGK 4.9.337
+          do.devicecheck=1
+          device.name1=beryllium
+          '; }
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=0;
+          . tools/ak3-core.sh;
+          dump_boot;
+          write_boot;
+          AK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NGK-4.9.337-beryllium
+          path: ak3/*
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
