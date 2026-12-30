@@ -2001,6 +2001,9 @@ struct task_struct {
 #ifdef CONFIG_UBSAN
 	unsigned int in_ubsan;
 #endif
+#ifdef CONFIG_LRU_GEN
+	unsigned			in_nonseq_fault:1;
+#endif
 
 /* journalling filesystem info */
 	void *journal_info;
