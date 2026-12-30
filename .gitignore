@@ -127,3 +127,4 @@ Android.bp
 #Output folder
 out
 /KazeSU
+/NoMount

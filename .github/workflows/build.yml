@@ -1,7 +1,7 @@
 name: Build NGK
 on:
   push:
-    branches: [fitur]
+    branches: [fitur2]
   workflow_dispatch:
 jobs:
   build:
@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev
           git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
-      - name: Fetch KazeSU
+      - name: Fetch KazeSU dan NoMount
         run: bash scripts/fetch-kazesu.sh
       - name: Variant
         run: python3 .github/fstab.py ${{ matrix.variant }}
