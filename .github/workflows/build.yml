@@ -1,11 +1,14 @@
 name: Build NGK
 on:
   push:
-    branches: [step394]
+    branches: [kazesu]
   workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    env:
+      XEC_CERT_SIZE: ${{ vars.XEC_CERT_SIZE }}
+      XEC_CERT_HASH: ${{ vars.XEC_CERT_HASH }}
     strategy:
       fail-fast: false
       matrix:
@@ -19,6 +22,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev
           git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
+      - name: Fetch KazeSU
+        run: bash scripts/fetch-kazesu.sh
       - name: Variant
         run: python3 .github/fstab.py ${{ matrix.variant }}
       - name: Build
@@ -35,7 +40,7 @@ jobs:
           cp out/arch/arm64/boot/Image.gz-dtb ak3/
           cat > ak3/anykernel.sh <<'AK'
           properties() { '
-          kernel.string=NGK 4.9.394 ${{ matrix.variant }}
+          kernel.string=NGK 4.9.394 KazeSU ${{ matrix.variant }}
           do.devicecheck=1
           device.name1=beryllium
           '; }
@@ -47,7 +52,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: NGK-4.9.394-beryllium-${{ matrix.variant }}
+          name: NGK-4.9.394-KazeSU-beryllium-${{ matrix.variant }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
