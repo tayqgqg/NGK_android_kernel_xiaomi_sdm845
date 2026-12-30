@@ -6,6 +6,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [dynamic, se, nse]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,6 +19,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev
           git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
+      - name: Variant
+        run: python3 .github/fstab.py ${{ matrix.variant }}
       - name: Build
         run: |
           export PATH="$HOME/clang/bin:$PATH" ARCH=arm64
@@ -29,7 +35,7 @@ jobs:
           cp out/arch/arm64/boot/Image.gz-dtb ak3/
           cat > ak3/anykernel.sh <<'AK'
           properties() { '
-          kernel.string=NGK 4.9.337
+          kernel.string=NGK 4.9.337 ${{ matrix.variant }}
           do.devicecheck=1
           device.name1=beryllium
           '; }
@@ -41,10 +47,10 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: NGK-4.9.337-beryllium
+          name: NGK-4.9.337-beryllium-${{ matrix.variant }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log
+          name: build-log-${{ matrix.variant }}
           path: build.log
