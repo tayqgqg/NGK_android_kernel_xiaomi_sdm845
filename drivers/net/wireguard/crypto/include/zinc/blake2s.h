@@ -10,6 +10,10 @@
 #include <linux/kernel.h>
 #include <asm/bug.h>
 
+/* Linux 4.9.337 has its own lib/crypto BLAKE2s: keep zinc symbols separate. */
+#define blake2s_update zinc_blake2s_update
+#define blake2s_final zinc_blake2s_final
+
 enum blake2s_lengths {
 	BLAKE2S_BLOCK_SIZE = 64,
 	BLAKE2S_HASH_SIZE = 32,
