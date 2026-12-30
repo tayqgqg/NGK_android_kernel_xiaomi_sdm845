@@ -72,6 +72,7 @@
 #include <linux/spinlock.h>
 #include "binder_alloc.h"
 #include "binder_trace.h"
+#include <net/rekernel.h>
 
 static HLIST_HEAD(binder_deferred_list);
 static DEFINE_MUTEX(binder_deferred_lock);
@@ -3258,6 +3259,10 @@ static void binder_transaction(struct binder_proc *proc,
 			goto err_bad_extra_size;
 		}
 	}
+
+	if (target_proc)
+		rekernel_binder_transaction(reply, proc->pid, proc->tsk,
+					    target_proc->pid, target_proc->tsk, tr);
 
 	trace_binder_transaction(reply, t, target_node);
 
