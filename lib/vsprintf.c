@@ -19,7 +19,8 @@
 #include <stdarg.h>
 #include <linux/clk.h>
 #include <linux/clk-provider.h>
-#include <linux/module.h>	/* for KSYM_SYMBOL_LEN */
+#include <linux/module.h>
+#include <linux/notifier.h>	/* for KSYM_SYMBOL_LEN */
 #include <linux/types.h>
 #include <linux/string.h>
 #include <linux/ctype.h>
@@ -27,7 +28,6 @@
 #include <linux/kallsyms.h>
 #include <linux/math64.h>
 #include <linux/uaccess.h>
-#include <linux/notifier.h>
 #include <linux/ioport.h>
 #include <linux/dcache.h>
 #include <linux/cred.h>

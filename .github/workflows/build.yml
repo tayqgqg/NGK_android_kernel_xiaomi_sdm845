@@ -1,7 +1,7 @@
 name: Build NGK
 on:
   push:
-    branches: [step320]
+    branches: [step337]
   workflow_dispatch:
 jobs:
   build:
@@ -35,7 +35,7 @@ jobs:
           cp out/arch/arm64/boot/Image.gz-dtb ak3/
           cat > ak3/anykernel.sh <<'AK'
           properties() { '
-          kernel.string=NGK 4.9.320 ${{ matrix.variant }}
+          kernel.string=NGK 4.9.337 ${{ matrix.variant }}
           do.devicecheck=1
           device.name1=beryllium
           '; }
@@ -47,7 +47,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: NGK-4.9.320-beryllium-${{ matrix.variant }}
+          name: NGK-4.9.337-beryllium-${{ matrix.variant }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()

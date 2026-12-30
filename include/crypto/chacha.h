@@ -37,21 +37,6 @@ static inline void chacha20_block(u32 *state, u8 *stream)
 {
 	chacha_block(state, stream, 20);
 }
-enum chacha_constants { /* expand 32-byte k */
-	CHACHA_CONSTANT_EXPA = 0x61707865U,
-	CHACHA_CONSTANT_ND_3 = 0x3320646eU,
-	CHACHA_CONSTANT_2_BY = 0x79622d32U,
-	CHACHA_CONSTANT_TE_K = 0x6b206574U
-};
-
-static inline void chacha_init_consts(u32 *state)
-{
-	state[0]  = CHACHA_CONSTANT_EXPA;
-	state[1]  = CHACHA_CONSTANT_ND_3;
-	state[2]  = CHACHA_CONSTANT_2_BY;
-	state[3]  = CHACHA_CONSTANT_TE_K;
-}
-
 void hchacha_block(const u32 *in, u32 *out, int nrounds);
 
 void crypto_chacha_init(u32 *state, struct chacha_ctx *ctx, u8 *iv);
@@ -65,5 +50,13 @@ int crypto_chacha_crypt(struct blkcipher_desc *desc, struct scatterlist *dst,
 			struct scatterlist *src, unsigned int nbytes);
 int crypto_xchacha_crypt(struct blkcipher_desc *desc, struct scatterlist *dst,
 			 struct scatterlist *src, unsigned int nbytes);
+
+static inline void chacha_init_consts(u32 *state)
+{
+	state[0] = 0x61707865U; /* "expa" */
+	state[1] = 0x3320646eU; /* "nd 3" */
+	state[2] = 0x79622d32U; /* "2-by" */
+	state[3] = 0x6b206574U; /* "te k" */
+}
 
 #endif /* _CRYPTO_CHACHA_H */
