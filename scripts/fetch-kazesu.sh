@@ -16,3 +16,9 @@ NOMOUNT_COMMIT=cd1cc931bafe07aafa42a5836fcaef0175a9d05a
 git -C NoMount fetch -q origin
 git -C NoMount checkout -q -f "$NOMOUNT_COMMIT"
 test -d NoMount/kernel/src
+
+# Baseband-guard, dipatok ke satu commit.
+BBG_COMMIT=48d9fdea643bcb41d204541400e9d8656b97a54f
+[ -e Baseband-guard/.git ] || git clone https://github.com/vc-teahouse/Baseband-guard Baseband-guard
+git -C Baseband-guard fetch -q origin
+git -C Baseband-guard checkout -q -f "$BBG_COMMIT"
