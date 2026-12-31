@@ -1174,6 +1174,19 @@ config UCLAMP_TASK_GROUP
 
 	  If in doubt, say N.
 
+config UCLAMP_ASSIST
+	bool "Default uclamp untuk grup Android"
+	depends on UCLAMP_TASK_GROUP && ANDROID
+	help
+	  Isi nilai awal uclamp grup cpuctl Android saat grup dibuat.
+	  Userspace tetap bisa mengubahnya.
+
+config SCHED_TUNE_DUMMY
+	bool "Node SchedTune palsu"
+	depends on SMP && !CGROUP_SCHEDTUNE
+	help
+	  Sediakan /dev/stune tanpa efek untuk ROM yang masih menulis ke sana.
+
 config SCHED_CASS
 	bool "Capacity Aware Superset Scheduler"
 	depends on SMP && UCLAMP_TASK && !SCHED_WALT

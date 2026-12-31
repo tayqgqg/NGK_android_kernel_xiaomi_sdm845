@@ -10002,6 +10002,45 @@ cpu_cgroup_css_alloc(struct cgroup_subsys_state *parent_css)
 }
 
 /* Expose task group only after completing cgroup initialization */
+#ifdef CONFIG_UCLAMP_ASSIST
+static void uclamp_assist(struct cgroup_subsys_state *css)
+{
+	static const struct {
+		const char *name;
+		unsigned int min, max, ls;
+	} tgts[] = {
+		{ "top-app",		10, 100, 1 },
+		{ "foreground",		 0,  50, 1 },
+		{ "background",		20, 100, 0 },
+		{ "system-background",	 0,  40, 0 },
+	};
+	struct task_group *tg = css_tg(css);
+	unsigned int pct[UCLAMP_CNT];
+	enum uclamp_id id;
+	int i;
+
+	if (!css->cgroup->kn->name)
+		return;
+
+	for (i = 0; i < ARRAY_SIZE(tgts); i++) {
+		if (strcmp(css->cgroup->kn->name, tgts[i].name))
+			continue;
+
+		pct[UCLAMP_MIN] = tgts[i].min;
+		pct[UCLAMP_MAX] = tgts[i].max;
+		static_branch_enable(&sched_uclamp_used);
+		for_each_clamp_id(id) {
+			uclamp_se_set(&tg->uclamp_req[id],
+				      DIV_ROUND_CLOSEST(pct[id] *
+					SCHED_CAPACITY_SCALE, 100), false);
+			tg->uclamp_pct[id] = pct[id] * 100;
+		}
+		tg->latency_sensitive = tgts[i].ls;
+		break;
+	}
+}
+#endif
+
 static int cpu_cgroup_css_online(struct cgroup_subsys_state *css)
 {
 	struct task_group *tg = css_tg(css);
@@ -10009,6 +10048,9 @@ static int cpu_cgroup_css_online(struct cgroup_subsys_state *css)
 
 	if (parent)
 		sched_online_group(tg, parent);
+#ifdef CONFIG_UCLAMP_ASSIST
+	uclamp_assist(css);
+#endif
 #ifdef CONFIG_UCLAMP_TASK_GROUP
 	mutex_lock(&uclamp_mutex);
 	rcu_read_lock();
