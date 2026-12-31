@@ -15,6 +15,8 @@ jobs:
         run: |
           mkdir -p $HOME/neutron && cd $HOME/neutron
           bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) -S
+      - name: KazeSU
+        run: bash scripts/fetch-kazesu.sh
       - name: Build
         run: |
           export PATH=$HOME/neutron/bin:$PATH
