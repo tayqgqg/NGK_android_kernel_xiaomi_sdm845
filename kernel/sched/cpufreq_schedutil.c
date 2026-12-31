@@ -1057,3 +1057,62 @@ static int __init sugov_register(void)
 	return cpufreq_register_governor(&schedutil_gov);
 }
 fs_initcall(sugov_register);
+
+/* Exported helpers for external cpufreq governors (Reflex) */
+/**
+ * cpufreq_get_capacity_ref_freq - Get the reference frequency for capacity
+ * scaling of a given cpufreq policy.
+ * @policy: the cpufreq policy of the CPU in question.
+ *
+ * Return: the reference CPU frequency.
+ *
+ * 4.9 has no get_capacity_ref_freq(): there is no per-policy reference
+ * frequency distinct from cpuinfo.max_freq, so use that.
+ */
+unsigned long cpufreq_get_capacity_ref_freq(struct cpufreq_policy *policy)
+{
+	return policy->cpuinfo.max_freq;
+}
+EXPORT_SYMBOL_GPL(cpufreq_get_capacity_ref_freq);
+
+/**
+ * cpufreq_get_effective_util - utilization for an external governor.
+ *
+ * Same inputs as sugov_get_util() on this tree, including uclamp.
+ */
+void cpufreq_get_effective_util(int cpu, unsigned long boost,
+				unsigned long *out_util,
+				unsigned long *out_bw_min,
+				unsigned long *out_bw_max)
+{
+	struct sched_walt_cpu_load load;
+	struct rq *rq = cpu_rq(cpu);
+	unsigned long min, max, util;
+
+	min = uclamp_rq_get(rq, UCLAMP_MIN);
+	max = uclamp_rq_get(rq, UCLAMP_MAX);
+	util = max_t(unsigned long, boosted_cpu_util(cpu, &load), boost);
+
+	*out_bw_min = min;
+	*out_bw_max = max;
+	*out_util = max(min, min(util, max));
+}
+EXPORT_SYMBOL_GPL(cpufreq_get_effective_util);
+
+/**
+ * cpufreq_cpu_dl_bw_exceeded - Check if DL bandwidth exceeds minimum.
+ * @cpu: the CPU number.
+ * @bw_min: the minimum bandwidth to compare against.
+ *
+ * Return: true if the deadline bandwidth of @cpu exceeds @bw_min.
+ *
+ * 4.9 has no cpu_bw_dl(): deadline demand is already surfaced to the
+ * governor through the SCHED_CPUFREQ_RT_DL flag (sugov_update_single()
+ * shoots to cpuinfo.max_freq on it), so there is no counter to compare
+ * against and nothing to bypass the rate limit for.
+ */
+bool cpufreq_cpu_dl_bw_exceeded(int cpu, unsigned long bw_min)
+{
+	return false;
+}
+EXPORT_SYMBOL_GPL(cpufreq_cpu_dl_bw_exceeded);
