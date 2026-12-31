@@ -433,6 +433,11 @@ static const struct fg_pt fg_tsmc_osc_table[] = {
 	{  90,		444992 },
 };
 
+struct fg_saved_data {
+	union power_supply_propval val;
+	unsigned long last_req_expires;
+};
+
 #define BATT_MA_AVG_SAMPLES		8
 struct batt_params {
 	bool	update_now;
@@ -447,11 +452,6 @@ struct batt_params {
 	int		batt_mv;
 	int		batt_temp;
 	struct timespec		last_soc_change_time;
-};
-
-struct fg_saved_data {
-	union power_supply_propval val;
-	unsigned long last_req_expires;
 };
 
 struct fg_chip {

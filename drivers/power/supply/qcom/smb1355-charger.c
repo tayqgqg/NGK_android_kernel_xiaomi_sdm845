@@ -271,8 +271,16 @@ static bool is_secure(struct smb1355 *chip, int addr)
 	if (addr == CLOCK_REQUEST_REG)
 		return true;
 
-	/* assume everything above 0xA0 is secure */
-	return (addr & 0xFF) >= 0xA0;
+	/* Only the REVID page is freely accessible. All other pages
+	 * (CHGR/USBIN/BATIF/ANA/MISC) are write-protected and need the
+	 * unlock key written to 0xD0 before any register write, including
+	 * those whose offset is below 0xA0 (e.g. CHGR_BATTOV 0x70,
+	 * FAST_CHARGE_CURRENT 0x61, USBIN_CURRENT_LIMIT 0x70).
+	 */
+	if ((addr & 0xFF00) == REVID_BASE)
+		return false;
+
+	return true;
 }
 
 static int smb1355_read(struct smb1355 *chip, u16 addr, u8 *val)
@@ -575,19 +583,19 @@ static int smb1355_get_prop_batt_charge_type(struct smb1355 *chip,
 
 static int smb1355_get_prop_online(struct smb1355 *chip, union power_supply_propval *val)
 {
-	int rc;
-	u8 stat;
+    int rc;
+    u8 stat;
 
-	rc = smb1355_read(chip, POWER_PATH_STATUS_REG, &stat);
-	if (rc < 0) {
-		pr_err("Couldn't read power path status rc=%d\n", rc);
-		return rc;
-	}
+    rc = smb1355_read(chip, POWER_PATH_STATUS_REG, &stat);
+    if (rc < 0) {
+        pr_err("Couldn't read power path status rc=%d\n", rc);
+        return rc;
+    }
 
-	val->intval = (stat & USE_USBIN_BIT) &&
-				(stat & VALID_INPUT_POWER_SOURCE_STS_BIT);
+    val->intval = (stat & USE_USBIN_BIT) &&
+                    (stat & VALID_INPUT_POWER_SOURCE_STS_BIT);
 
-	return rc;
+    return rc;
 }
 
 static int smb1355_get_prop_health(struct smb1355 *chip, int type)
