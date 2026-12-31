@@ -20,8 +20,11 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zstd gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zstd libarchive-tools gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
           mkdir -p "$HOME/clang" && cd "$HOME/clang" && bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) -S
+          bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) --patch=glibc
+          "$HOME/clang/bin/clang" --version
+          echo "int x;" | "$HOME/clang/bin/clang" --target=aarch64-linux-gnu -fstack-protector-strong -c -x c - -o /dev/null
       - name: Fetch KazeSU dan NoMount
         run: bash scripts/fetch-kazesu.sh
       - name: Variant
