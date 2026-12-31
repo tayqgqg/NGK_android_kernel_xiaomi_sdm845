@@ -1,0 +1,28 @@
+name: Neutron
+on:
+  push:
+    branches: [neutron]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paket
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zstd gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+      - name: Neutron Clang
+        run: |
+          mkdir -p $HOME/neutron && cd $HOME/neutron
+          bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) -S
+      - name: Build
+        run: |
+          export PATH=$HOME/neutron/bin:$PATH
+          touch .scmversion
+          A="O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
+          make $A nogravity_defconfig
+          make $A -j$(nproc) KCFLAGS=-Wno-error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ibuprofen-neutron
+          path: out/arch/arm64/boot/Image*
