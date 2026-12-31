@@ -3,7 +3,7 @@
 # Many parts of this script were taken from @REIGNZ, @idkwhoiam322 and @raphielscape . Huge thanks to them.
 
 # Some general variables
-KERNELNAME="NoGravity Kernel v2.1"
+KERNELNAME="ibuprofen"
 ARCH="arm64"
 SUBARCH="arm64"
 DEFCONFIG=nogravity_defconfig
