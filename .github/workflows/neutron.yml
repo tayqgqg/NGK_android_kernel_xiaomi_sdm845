@@ -2,29 +2,61 @@ name: Neutron
 on:
   push:
     branches: [neutron]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      XEC_CERT_SIZE: ${{ vars.XEC_CERT_SIZE }}
+      XEC_CERT_HASH: ${{ vars.XEC_CERT_HASH }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [dynamic, se, nse]
     steps:
       - uses: actions/checkout@v4
-      - name: Paket
+        with:
+          fetch-depth: 1
+      - name: Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev zstd gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
-      - name: Neutron Clang
-        run: |
-          mkdir -p $HOME/neutron && cd $HOME/neutron
-          bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) -S
-      - name: KazeSU
+          mkdir -p "$HOME/clang" && cd "$HOME/clang" && bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) -S
+      - name: Fetch KazeSU dan NoMount
         run: bash scripts/fetch-kazesu.sh
+      - name: Variant
+        run: python3 .github/fstab.py ${{ matrix.variant }}
       - name: Build
         run: |
-          export PATH=$HOME/neutron/bin:$PATH
+          export PATH="$HOME/clang/bin:$PATH" ARCH=arm64
+          M="make O=out CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- HOSTCFLAGS=-fcommon KCFLAGS=-Wno-error"
           touch .scmversion
-          A="O=out ARCH=arm64 CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
-          make $A nogravity_defconfig
-          make $A -j$(nproc) KCFLAGS=-Wno-error
+          $M nogravity_defconfig
+          $M -j$(nproc) 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md
+          cp out/arch/arm64/boot/Image.gz-dtb ak3/
+          cat > ak3/anykernel.sh <<'AK'
+          properties() { '
+          kernel.string=ibuprofen 4.9.394 KazeSU ${{ matrix.variant }}
+          do.devicecheck=1
+          device.name1=beryllium
+          '; }
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=0;
+          . tools/ak3-core.sh;
+          dump_boot;
+          write_boot;
+          AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-neutron
-          path: out/arch/arm64/boot/Image*
+          name: ibuprofen-neutron-4.9.394-KazeSU-beryllium-${{ matrix.variant }}
+          path: ak3/*
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log-${{ matrix.variant }}
+          path: build.log
