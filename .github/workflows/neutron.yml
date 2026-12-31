@@ -32,7 +32,8 @@ jobs:
       - name: Build
         run: |
           export PATH="$HOME/clang/bin:$PATH" ARCH=arm64
-          M="make O=out CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- HOSTCFLAGS=-fcommon KCFLAGS=-Wno-error"
+          export KCFLAGS="-Wno-error -Wno-strict-prototypes"
+          M="make O=out CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- HOSTCFLAGS=-fcommon"
           touch .scmversion
           $M nogravity_defconfig
           $M -j$(nproc) 2>&1 | tee build.log
