@@ -10019,7 +10019,8 @@ static void uclamp_assist(struct cgroup_subsys_state *css)
 	enum uclamp_id id;
 	int i;
 
-	if (!css->cgroup->kn->name)
+	/* grup akar di-online saat early boot, kernfs-nya belum ada */
+	if (!css->parent || !css->cgroup->kn)
 		return;
 
 	for (i = 0; i < ARRAY_SIZE(tgts); i++) {
