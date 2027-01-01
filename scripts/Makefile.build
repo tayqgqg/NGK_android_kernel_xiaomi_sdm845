@@ -625,6 +625,20 @@ else
   cmd_link_multi-y = $(cmd_link_multi-link)
 endif
 
+# Objek gabungan besar (qcacld) melebihi batas panjang argumen shell saat LTO,
+# jadi daftar objeknya ditulis ke berkas dulu.
+ifdef CONFIG_LTO_CLANG
+  cmd_link_multi-y = $(file >$@.list,$(link_multi_deps))		\
+	rm -f $@ $@.symversions;					\
+	for i in $$(cat $@.list); do					\
+		if [ -f $$i.symversions ]; then				\
+			cat $$i.symversions >> $@.symversions;		\
+		fi;							\
+	done;								\
+	$(AR) rcSTP$(KBUILD_ARFLAGS) $@ @$@.list			\
+	$(update_lto_symtable)
+endif
+
 quiet_cmd_link_multi-m = LD [M]  $@
 
 ifdef CONFIG_LTO_CLANG

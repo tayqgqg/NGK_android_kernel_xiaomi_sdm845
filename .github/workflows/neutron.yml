@@ -1,7 +1,7 @@
 name: Neutron
 on:
   push:
-    branches: [neutron]
+    branches: [neutron, thinlto]
   workflow_dispatch:
 jobs:
   build:
@@ -33,7 +33,7 @@ jobs:
         run: |
           export PATH="$HOME/clang/bin:$PATH" ARCH=arm64
           export KCFLAGS="-Wno-error -Wno-strict-prototypes"
-          M="make O=out CC=clang CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- HOSTCFLAGS=-fcommon"
+          M="make O=out CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- HOSTCFLAGS=-fcommon"
           touch .scmversion
           $M nogravity_defconfig
           $M -j$(nproc) 2>&1 | tee build.log
@@ -57,7 +57,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-neutron-4.9.394-KazeSU-beryllium-${{ matrix.variant }}
+          name: ibuprofen-neutron-thinlto-4.9.394-KazeSU-beryllium-${{ matrix.variant }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
