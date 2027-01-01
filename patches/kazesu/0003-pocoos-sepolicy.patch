@@ -1,5 +1,5 @@
 diff --git a/kernel/selinux/rules.c b/kernel/selinux/rules.c
-index 53da0acb1..bdee4676d 100644
+index 53da0acb1..e0383e771 100644
 --- a/kernel/selinux/rules.c
 +++ b/kernel/selinux/rules.c
 @@ -151,6 +151,990 @@ static inline void ksu_unlock_sepolicy_legacy(void)
@@ -993,7 +993,7 @@ index 53da0acb1..bdee4676d 100644
  void apply_kernelsu_rules()
  {
      struct ksu_original_symbols *symbols;
-@@ -298,6 +1282,14 @@ retry:
+@@ -298,6 +1282,25 @@ retry:
      ksu_allow(db, "servicemanager", KERNEL_SU_DOMAIN, "process", "getattr");
      ksu_allow(db, "domain", KERNEL_SU_DOMAIN, "process", "sigchld");
  
@@ -1004,6 +1004,17 @@ index 53da0acb1..bdee4676d 100644
 +            ksu_allow(db, pocoos_rules[i].src, pocoos_rules[i].tgt,
 +                      pocoos_rules[i].cls, pocoos_rules[i].perm);
 +    }
++
++    // Cadangan kalau installer gagal melabeli /cust (app /product PocoOS).
++    ksu_allow(db, "domain", "metadata_file", "dir", "getattr");
++    ksu_allow(db, "domain", "metadata_file", "dir", "search");
++    ksu_allow(db, "domain", "metadata_file", "dir", "open");
++    ksu_allow(db, "domain", "metadata_file", "dir", "read");
++    ksu_allow(db, "domain", "metadata_file", "file", "getattr");
++    ksu_allow(db, "domain", "metadata_file", "file", "open");
++    ksu_allow(db, "domain", "metadata_file", "file", "read");
++    ksu_allow(db, "domain", "metadata_file", "file", "map");
++    ksu_allow(db, "domain", "metadata_file", "file", "execute");
 +
      // allowLog
      ksu_allow(db, "logd", KERNEL_SU_DOMAIN, "dir", "search");
