@@ -71,6 +71,14 @@ config SECURITY_SELINUX_DEVELOP
 	  can interactively toggle the kernel between enforcing mode and
 	  permissive mode (if permitted by the policy) via /selinux/enforce.
 
+config SECURITY_SELINUX_ALWAYS_PERMISSIVE
+	bool "Keep SELinux permissive"
+	depends on SECURITY_SELINUX_DEVELOP
+	default n
+	help
+	  Ignore userspace requests to switch SELinux to enforcing. Only for
+	  ROMs that need permissive. This removes SELinux protection.
+
 config SECURITY_SELINUX_AVC_STATS
 	bool "NSA SELinux AVC Statistics"
 	depends on SECURITY_SELINUX

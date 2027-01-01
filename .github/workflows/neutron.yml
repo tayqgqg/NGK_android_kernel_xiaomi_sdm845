@@ -1,7 +1,7 @@
 name: Neutron
 on:
   push:
-    branches: [neutron, thinlto]
+    branches: [neutron, thinlto, permissive]
   workflow_dispatch:
 jobs:
   build:
