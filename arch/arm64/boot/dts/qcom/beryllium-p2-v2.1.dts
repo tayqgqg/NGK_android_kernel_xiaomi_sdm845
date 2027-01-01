@@ -25,3 +25,4 @@
 	compatible = "qcom,sdm845-mtp", "qcom,sdm845", "qcom,mtp";
 	qcom,board-id = <62 0>;
 };
+#include "xiaomi-gpu-variant.dtsi"

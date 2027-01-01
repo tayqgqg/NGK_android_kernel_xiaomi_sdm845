@@ -38,11 +38,18 @@ jobs:
           $M nogravity_defconfig
           $M -j$(nproc) 2>&1 | tee build.log
           test ${PIPESTATUS[0]} -eq 0
+          mkdir -p pack
+          for gpu in 865 843 835 710; do
+            echo "#include \"dt-variants/gpu-$gpu.dtsi\"" > arch/arm64/boot/dts/qcom/xiaomi-gpu-variant.dtsi
+            rm -rf out/arch/arm64/boot/dts out/arch/arm64/boot/Image.gz-dtb
+            $M -j$(nproc) Image.gz-dtb
+            python3 scripts/split_dtb.py out/arch/arm64/boot/Image.gz-dtb pack $gpu
+          done
       - name: Package
         run: |
           git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
           rm -rf ak3/.git ak3/.github ak3/README.md
-          cp out/arch/arm64/boot/Image.gz-dtb ak3/
+          cp -r pack/kernel pack/dtb ak3/
           sed -e "s/__VARIANT__/${{ matrix.variant }}/g" -e "s/__BUILD_DATE__/$(date -u +%d.%m.%Y)/" .github/anykernel.sh > ak3/anykernel.sh
           sh -n ak3/anykernel.sh
       - uses: actions/upload-artifact@v4

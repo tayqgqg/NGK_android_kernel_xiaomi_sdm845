@@ -15,6 +15,16 @@ ui_print " by Ibuprofen __BUILD_DATE__"
 ui_print " Device $(getprop ro.product.device)"
 ui_print " Variant $(echo __VARIANT__ | tr a-z A-Z)"
 ui_print "--------------------------------------------------------"
+ui_print " BORE           latensi penjadwal"
+ui_print " CASS           penempatan task"
+ui_print " Reflex         governor CPU"
+ui_print " GPU OC         865, 843, 835, 710 MHz"
+ui_print " GPU Undervolt  710 MHz"
+ui_print " LMK            low memory killer"
+ui_print " ZRAM           swap terkompresi"
+ui_print " Zen, Anxiety   penjadwal I/O"
+ui_print " KLapse         warna layar malam"
+ui_print " OverlayFS      overlay modul"
 ui_print " SBalance       penyeimbang IRQ"
 ui_print " Thermal        kapasitas CPU ikut throttle"
 ui_print " MGLRU          reclaim memori multi-gen"
@@ -35,6 +45,28 @@ ui_print " DynFsync       kontrol fsync"
 ui_print " WL Blocker     blokir wakelock"
 ui_print " Filesystem     F2FS, EROFS, exFAT, IncFS"
 ui_print "--------------------------------------------------------"
+
+# GPU: VolUp = ganti, VolDown = OK. Tanpa tombol 10 detik = pilihan tampil.
+gpu=835
+ui_print " GPU max: VolUp = ganti, VolDown = OK"
+ui_print " 835 = bawaan NGK"
+ui_print " 843/865 = overclock, bisa flicker/freeze"
+ui_print " 710 = paling dingin"
+ui_print " > ${gpu}MHz"
+gpu_t=0
+while [ "$gpu_t" -lt 10 ]; do
+  gpu_ev=$(timeout 1 getevent -l 2>/dev/null | grep -m1 -E 'KEY_VOLUME(UP|DOWN) +DOWN' || true)
+  case "$gpu_ev" in
+    *KEY_VOLUMEUP*)
+      case $gpu in 835) gpu=843 ;; 843) gpu=865 ;; 865) gpu=710 ;; *) gpu=835 ;; esac
+      ui_print " > ${gpu}MHz"; gpu_t=0 ;;
+    *KEY_VOLUMEDOWN*) break ;;
+    *) gpu_t=$((gpu_t + 1)) ;;
+  esac
+done
+ui_print " GPU ${gpu}MHz dipilih"
+ui_print "--------------------------------------------------------"
+cat kernel/Image.gz "dtb/$gpu" > Image.gz-dtb || abort "Gagal menyusun kernel"
 
 dump_boot;
 write_boot;
