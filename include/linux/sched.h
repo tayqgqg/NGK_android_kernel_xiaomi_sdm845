@@ -4064,4 +4064,14 @@ static inline int set_stune_boost(char *st_name, int boost, int *boost_default)
 }
 #endif /* CONFIG_DYNAMIC_STUNE_BOOST */
 
+#ifdef CONFIG_SCHED_THERMAL_PRESSURE
+extern void sched_set_thermal_pressure(const struct cpumask *cpus,
+				       unsigned long capped,
+				       unsigned long max_freq);
+#else
+static inline void sched_set_thermal_pressure(const struct cpumask *cpus,
+					      unsigned long capped,
+					      unsigned long max_freq) { }
+#endif
+
 #endif

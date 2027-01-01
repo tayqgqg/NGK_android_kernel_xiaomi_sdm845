@@ -9183,10 +9183,29 @@ void init_max_cpu_capacity(struct max_cpu_capacity *mcc)
  * Rata-rata geometris selisih antara kapasitas penuh dan batas thermal.
  * Satu periode kira-kira 1 ms; decay_load() memberi waktu paruh 32 periode.
  */
+static DEFINE_PER_CPU(unsigned long, thermal_now);
+
+/* Dipanggil driver thermal saat batas frekuensi perangkat keras berubah */
+void sched_set_thermal_pressure(const struct cpumask *cpus,
+				unsigned long capped, unsigned long max_freq)
+{
+	unsigned long max, cap;
+	int cpu;
+
+	if (!max_freq)
+		return;
+
+	for_each_cpu(cpu, cpus) {
+		max = arch_scale_cpu_capacity(NULL, cpu);
+		cap = max * min(capped, max_freq) / max_freq;
+		WRITE_ONCE(per_cpu(thermal_now, cpu), max - cap);
+	}
+}
+
 void update_thermal_pressure(struct rq *rq)
 {
 	int cpu = cpu_of(rq);
-	unsigned long max, cap, pressure, avg;
+	unsigned long pressure, avg;
 	u64 now = __rq_clock_broken(rq);
 	u64 periods;
 	s64 delta;
@@ -9196,10 +9215,7 @@ void update_thermal_pressure(struct rq *rq)
 	if (!periods)
 		return;
 
-	max = arch_scale_cpu_capacity(NULL, cpu) *
-	      arch_scale_max_freq_capacity(NULL, cpu) >> SCHED_CAPACITY_SHIFT;
-	cap = thermal_cap(cpu);
-	pressure = max > cap ? max - cap : 0;
+	pressure = READ_ONCE(per_cpu(thermal_now, cpu));
 
 	avg = READ_ONCE(rq->thermal_avg);
 	if (pressure > avg)

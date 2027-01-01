@@ -43,18 +43,8 @@ jobs:
           git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
           rm -rf ak3/.git ak3/.github ak3/README.md
           cp out/arch/arm64/boot/Image.gz-dtb ak3/
-          cat > ak3/anykernel.sh <<'AK'
-          properties() { '
-          kernel.string=ibuprofen 4.9.394 KazeSU ${{ matrix.variant }}
-          do.devicecheck=1
-          device.name1=beryllium
-          '; }
-          BLOCK=/dev/block/bootdevice/by-name/boot;
-          IS_SLOT_DEVICE=0;
-          . tools/ak3-core.sh;
-          dump_boot;
-          write_boot;
-          AK
+          sed -e "s/__VARIANT__/${{ matrix.variant }}/g" -e "s/__BUILD_DATE__/$(date -u +%d.%m.%Y)/" .github/anykernel.sh > ak3/anykernel.sh
+          sh -n ak3/anykernel.sh
       - uses: actions/upload-artifact@v4
         with:
           name: ibuprofen-neutron-thinlto-4.9.394-KazeSU-beryllium-${{ matrix.variant }}

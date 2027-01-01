@@ -409,7 +409,7 @@ config IRQ_TIME_ACCOUNTING
 
 config SCHED_THERMAL_PRESSURE
 	bool "Rata-rata thermal pressure untuk kapasitas CFS"
-	depends on SMP && SCHED_WALT
+	depends on SMP
 	help
 	  Kapasitas CFS langsung turun saat CPU kena throttle, lalu pulih
 	  bertahap (waktu paruh sekitar 32 ms).
