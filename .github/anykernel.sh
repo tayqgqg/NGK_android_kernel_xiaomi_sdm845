@@ -93,22 +93,35 @@ cat kernel/Image.gz "dtb/$variant-$gpu" > Image.gz-dtb || abort "Gagal menyusun 
 # PocoOS menaruh app /product di /cust. Labelnya harus system_file,
 # kalau tidak keyboard dan app bawaan hilang saat enforcing.
 fix_cust() {
-  local dev=/dev/block/bootdevice/by-name/cust mnt=/dev/fixcust
+  local dev=/dev/block/bootdevice/by-name/cust real mnt="" own=0 err
   [ -e $dev ] || { ui_print " /cust: partisi tidak ada, dilewati"; return; }
-  mkdir -p $mnt
-  if ! mount -t ext4 -o rw $dev $mnt 2>/dev/null; then
-    ui_print " /cust: GAGAL mount, perbaiki manual setelah boot"
+  real=$(readlink -f $dev)
+  # Recovery bisa saja sudah me-mount cust; pakai mount itu.
+  mnt=$(awk -v a="$dev" -v b="$real" '$1==a || $1==b {print $2; exit}' /proc/mounts)
+  blockdev --setrw $real 2>/dev/null
+  if [ "$mnt" ]; then
+    err=$(mount -o rw,remount $mnt 2>&1)
   else
-    if [ ! -d $mnt/product/app ]; then
-      ui_print " /cust: bukan PocoOS, dilewati"
-    elif chcon -R -h u:object_r:system_file:s0 $mnt; then
-      ui_print " /cust: label SELinux diperbaiki"
-    else
-      ui_print " /cust: GAGAL ganti label, perbaiki manual setelah boot"
-    fi
-    umount $mnt
+    mnt=/tmp/fixcust
+    mkdir -p $mnt
+    own=1
+    err=$(mount -t ext4 -o rw $real $mnt 2>&1)
   fi
-  rmdir $mnt
+  if [ $? != 0 ]; then
+    ui_print " /cust: GAGAL mount, perbaiki manual setelah boot"
+    ui_print " $err"
+  elif [ ! -d $mnt/product/app ]; then
+    ui_print " /cust: bukan PocoOS, dilewati"
+  elif err=$(chcon -R -h u:object_r:system_file:s0 $mnt 2>&1); then
+    ui_print " /cust: label SELinux diperbaiki"
+  else
+    ui_print " /cust: GAGAL ganti label, perbaiki manual setelah boot"
+    ui_print " $err"
+  fi
+  if [ $own = 1 ]; then
+    umount $mnt 2>/dev/null
+    rmdir $mnt 2>/dev/null
+  fi
 }
 fix_cust
 
