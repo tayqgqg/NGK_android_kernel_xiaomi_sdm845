@@ -13,6 +13,9 @@ struct schedtune {
 	/* Hint to bias scheduling of tasks on that SchedTune CGroup
 	 * towards idle CPUs */
 	int prefer_idle;
+
+	/* uclamp.min untuk task di grup ini */
+	unsigned int clamp_min;
 };
 
 static struct schedtune
@@ -106,6 +109,34 @@ out:
 	return ERR_PTR(-ENOMEM);
 }
 
+/* 20% dari kapasitas maksimum */
+#define TOPAPP_CLAMP_MIN	205
+
+static int schedtune_css_online(struct cgroup_subsys_state *css)
+{
+	/* grup akar di-online saat early boot, kernfs-nya belum ada */
+	if (!css->parent || !css->cgroup->kn)
+		return 0;
+
+	if (!strcmp(css->cgroup->kn->name, "top-app")) {
+		css_st(css)->clamp_min = TOPAPP_CLAMP_MIN;
+		static_branch_enable(&sched_uclamp_used);
+	}
+
+	return 0;
+}
+
+unsigned int schedtune_dummy_min(struct task_struct *p)
+{
+	unsigned int min;
+
+	rcu_read_lock();
+	min = css_st(task_css(p, schedtune_cgrp_id))->clamp_min;
+	rcu_read_unlock();
+
+	return min;
+}
+
 static void
 schedtune_css_free(struct cgroup_subsys_state *css)
 {
@@ -116,6 +147,7 @@ schedtune_css_free(struct cgroup_subsys_state *css)
 
 struct cgroup_subsys schedtune_cgrp_subsys = {
 	.css_alloc	= schedtune_css_alloc,
+	.css_online	= schedtune_css_online,
 	.css_free	= schedtune_css_free,
 	.legacy_cftypes	= files,
 	.early_init	= 1,

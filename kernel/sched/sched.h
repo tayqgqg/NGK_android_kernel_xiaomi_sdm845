@@ -756,6 +756,9 @@ struct uclamp_rq {
 };
 
 DECLARE_STATIC_KEY_FALSE(sched_uclamp_used);
+#ifdef CONFIG_SCHED_TUNE_DUMMY
+unsigned int schedtune_dummy_min(struct task_struct *p);
+#endif
 #endif /* CONFIG_UCLAMP_TASK */
 
 struct rq;

@@ -1022,6 +1022,16 @@ uclamp_eff_get(struct task_struct *p, enum uclamp_id clamp_id)
 	struct uclamp_se uc_req = uclamp_tg_restrict(p, clamp_id);
 	struct uclamp_se uc_max = uclamp_default[clamp_id];
 
+#ifdef CONFIG_SCHED_TUNE_DUMMY
+	/* ROM lama (Android 10) hanya mengisi grup stune, bukan cpuctl */
+	if (clamp_id == UCLAMP_MIN) {
+		unsigned int stune_min = schedtune_dummy_min(p);
+
+		if (stune_min > uc_req.value)
+			uclamp_se_set(&uc_req, stune_min, false);
+	}
+#endif
+
 	/* System default restrictions always apply */
 	if (unlikely(uc_req.value > uc_max.value))
 		return uc_max;
@@ -10010,9 +10020,9 @@ static void uclamp_assist(struct cgroup_subsys_state *css)
 		const char *name;
 		unsigned int min, max, ls;
 	} tgts[] = {
-		{ "top-app",		10, 100, 1 },
-		{ "foreground",		 0,  50, 1 },
-		{ "background",		20, 100, 0 },
+		{ "top-app",		20, 100, 1 },
+		{ "foreground",		 0, 100, 1 },
+		{ "background",		 0,  50, 0 },
 		{ "system-background",	 0,  40, 0 },
 	};
 	struct task_group *tg = css_tg(css);
