@@ -9,10 +9,6 @@ jobs:
     env:
       XEC_CERT_SIZE: ${{ vars.XEC_CERT_SIZE }}
       XEC_CERT_HASH: ${{ vars.XEC_CERT_HASH }}
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [dynamic, se, nse]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,8 +23,6 @@ jobs:
           echo "int x;" | "$HOME/clang/bin/clang" --target=aarch64-linux-gnu -fstack-protector-strong -c -x c - -o /dev/null
       - name: Fetch KazeSU dan NoMount
         run: bash scripts/fetch-kazesu.sh
-      - name: Variant
-        run: python3 .github/fstab.py ${{ matrix.variant }}
       - name: Build
         run: |
           export PATH="$HOME/clang/bin:$PATH" ARCH=arm64
@@ -39,25 +33,31 @@ jobs:
           $M -j$(nproc) 2>&1 | tee build.log
           test ${PIPESTATUS[0]} -eq 0
           mkdir -p pack
-          for gpu in 865 843 835 710; do
-            echo "#include \"dt-variants/gpu-$gpu.dtsi\"" > arch/arm64/boot/dts/qcom/xiaomi-gpu-variant.dtsi
-            rm -rf out/arch/arm64/boot/dts out/arch/arm64/boot/Image.gz-dtb
-            $M -j$(nproc) Image.gz-dtb
-            python3 scripts/split_dtb.py out/arch/arm64/boot/Image.gz-dtb pack $gpu
+          DTS=arch/arm64/boot/dts/qcom
+          for variant in dynamic nse se; do
+            git checkout -q -- $DTS/sdm845-xiaomi-common.dtsi
+            python3 .github/fstab.py $variant
+            for gpu in 865 843 835 710; do
+              echo "#include \"dt-variants/gpu-$gpu.dtsi\"" > $DTS/xiaomi-gpu-variant.dtsi
+              rm -rf out/arch/arm64/boot/dts out/arch/arm64/boot/Image.gz-dtb
+              $M -j$(nproc) Image.gz-dtb
+              python3 scripts/split_dtb.py out/arch/arm64/boot/Image.gz-dtb pack $variant-$gpu
+            done
           done
       - name: Package
         run: |
           git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
           rm -rf ak3/.git ak3/.github ak3/README.md
           cp -r pack/kernel pack/dtb ak3/
-          sed -e "s/__VARIANT__/${{ matrix.variant }}/g" -e "s/__BUILD_DATE__/$(date -u +%d.%m.%Y)/" .github/anykernel.sh > ak3/anykernel.sh
+          sed -e "s/__BUILD_DATE__/$(date -u +%d.%m.%Y)/" .github/anykernel.sh > ak3/anykernel.sh
           sh -n ak3/anykernel.sh
+          test $(ls ak3/dtb | wc -l) -eq 12
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-neutron-thinlto-4.9.394-KazeSU-beryllium-${{ matrix.variant }}
+          name: ibuprofen-neutron-thinlto-4.9.394-KazeSU-beryllium
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log-${{ matrix.variant }}
+          name: build-log
           path: build.log

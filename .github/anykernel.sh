@@ -13,7 +13,6 @@ ui_print "--------------------------------------------------------"
 ui_print " Ibuprofen Kernel 4.9.394 (basis NGK)"
 ui_print " by Ibuprofen __BUILD_DATE__"
 ui_print " Device $(getprop ro.product.device)"
-ui_print " Variant $(echo __VARIANT__ | tr a-z A-Z)"
 ui_print "--------------------------------------------------------"
 ui_print " BORE           latensi penjadwal"
 ui_print " CASS           penempatan task"
@@ -46,6 +45,28 @@ ui_print " WL Blocker     blokir wakelock"
 ui_print " Filesystem     F2FS, EROFS, exFAT, IncFS"
 ui_print "--------------------------------------------------------"
 
+# Varian wajib dikonfirmasi: salah pilih bisa bootloop.
+variant=dynamic
+ui_print " Varian ROM: VolUp = ganti, VolDown = OK"
+ui_print " Samakan dengan zip yang biasa Anda flash."
+ui_print " Tidak ditekan 30 detik = batal, tidak di-flash."
+ui_print " > $variant"
+var_t=0
+while :; do
+  [ "$var_t" -lt 30 ] || abort "Varian tidak dipilih, flash dibatalkan"
+  var_ev=$(timeout 1 getevent -l 2>/dev/null | grep -m1 -E 'KEY_VOLUME(UP|DOWN) +DOWN' || true)
+  case "$var_ev" in
+    *KEY_VOLUMEUP*)
+      case $variant in dynamic) variant=nse ;; nse) variant=se ;; *) variant=dynamic ;; esac
+      ui_print " > $variant"; var_t=0 ;;
+    *KEY_VOLUMEDOWN*) break ;;
+    *) var_t=$((var_t + 1)) ;;
+  esac
+done
+ui_print " Varian $variant dipilih"
+ui_print "--------------------------------------------------------"
+sleep 1
+
 # GPU: VolUp = ganti, VolDown = OK. Tanpa tombol 10 detik = pilihan tampil.
 gpu=835
 ui_print " GPU max: VolUp = ganti, VolDown = OK"
@@ -66,7 +87,7 @@ while [ "$gpu_t" -lt 10 ]; do
 done
 ui_print " GPU ${gpu}MHz dipilih"
 ui_print "--------------------------------------------------------"
-cat kernel/Image.gz "dtb/$gpu" > Image.gz-dtb || abort "Gagal menyusun kernel"
+cat kernel/Image.gz "dtb/$variant-$gpu" > Image.gz-dtb || abort "Gagal menyusun kernel"
 
 dump_boot;
 write_boot;
