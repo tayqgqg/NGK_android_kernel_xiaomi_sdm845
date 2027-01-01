@@ -90,5 +90,27 @@ ui_print " GPU ${gpu}MHz dipilih"
 ui_print "--------------------------------------------------------"
 cat kernel/Image.gz "dtb/$variant-$gpu" > Image.gz-dtb || abort "Gagal menyusun kernel"
 
+# PocoOS menaruh app /product di /cust. Labelnya harus system_file,
+# kalau tidak keyboard dan app bawaan hilang saat enforcing.
+fix_cust() {
+  local dev=/dev/block/bootdevice/by-name/cust mnt=/dev/fixcust
+  [ -e $dev ] || { ui_print " /cust: partisi tidak ada, dilewati"; return; }
+  mkdir -p $mnt
+  if ! mount -t ext4 -o rw $dev $mnt 2>/dev/null; then
+    ui_print " /cust: GAGAL mount, perbaiki manual setelah boot"
+  else
+    if [ ! -d $mnt/product/app ]; then
+      ui_print " /cust: bukan PocoOS, dilewati"
+    elif chcon -R -h u:object_r:system_file:s0 $mnt; then
+      ui_print " /cust: label SELinux diperbaiki"
+    else
+      ui_print " /cust: GAGAL ganti label, perbaiki manual setelah boot"
+    fi
+    umount $mnt
+  fi
+  rmdir $mnt
+}
+fix_cust
+
 dump_boot;
 write_boot;
