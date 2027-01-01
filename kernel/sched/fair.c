@@ -9178,6 +9178,40 @@ void init_max_cpu_capacity(struct max_cpu_capacity *mcc)
 	mcc->cpu = -1;
 }
 
+#ifdef CONFIG_SCHED_THERMAL_PRESSURE
+/*
+ * Rata-rata geometris selisih antara kapasitas penuh dan batas thermal.
+ * Satu periode kira-kira 1 ms; decay_load() memberi waktu paruh 32 periode.
+ */
+void update_thermal_pressure(struct rq *rq)
+{
+	int cpu = cpu_of(rq);
+	unsigned long max, cap, pressure, avg;
+	u64 now = __rq_clock_broken(rq);
+	u64 periods;
+	s64 delta;
+
+	delta = now - READ_ONCE(rq->thermal_stamp);
+	periods = delta > 0 ? (u64)delta >> 20 : 0;
+	if (!periods)
+		return;
+
+	max = arch_scale_cpu_capacity(NULL, cpu) *
+	      arch_scale_max_freq_capacity(NULL, cpu) >> SCHED_CAPACITY_SHIFT;
+	cap = thermal_cap(cpu);
+	pressure = max > cap ? max - cap : 0;
+
+	avg = READ_ONCE(rq->thermal_avg);
+	if (pressure > avg)
+		avg = pressure - decay_load(pressure - avg, periods);
+	else
+		avg = pressure + decay_load(avg - pressure, periods);
+
+	WRITE_ONCE(rq->thermal_avg, avg);
+	WRITE_ONCE(rq->thermal_stamp, now);
+}
+#endif
+
 static void update_cpu_capacity(struct sched_domain *sd, int cpu)
 {
 	unsigned long capacity = arch_scale_cpu_capacity(sd, cpu);
@@ -9186,9 +9220,17 @@ static void update_cpu_capacity(struct sched_domain *sd, int cpu)
 	unsigned long max_capacity;
 	int max_cap_cpu;
 	unsigned long flags;
+#ifdef CONFIG_SCHED_THERMAL_PRESSURE
+	unsigned long uncapped;
+#endif
 
 	capacity *= arch_scale_max_freq_capacity(sd, cpu);
 	capacity >>= SCHED_CAPACITY_SHIFT;
+
+#ifdef CONFIG_SCHED_THERMAL_PRESSURE
+	update_thermal_pressure(cpu_rq(cpu));
+	uncapped = capacity;
+#endif
 
 	capacity = min(capacity, thermal_cap(cpu));
 	cpu_rq(cpu)->cpu_capacity_orig = capacity;
@@ -9213,6 +9255,12 @@ static void update_cpu_capacity(struct sched_domain *sd, int cpu)
 	raw_spin_unlock_irqrestore(&mcc->lock, flags);
 
 skip_unlock: __attribute__ ((unused));
+
+#ifdef CONFIG_SCHED_THERMAL_PRESSURE
+	/* Jangan dipotong dua kali: ambil yang terkecil dari keduanya */
+	uncapped -= min(uncapped, READ_ONCE(cpu_rq(cpu)->thermal_avg));
+	capacity = min(capacity, uncapped);
+#endif
 
 	capacity *= scale_rt_capacity(cpu);
 	capacity >>= SCHED_CAPACITY_SHIFT;

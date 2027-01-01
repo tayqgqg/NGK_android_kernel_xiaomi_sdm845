@@ -758,6 +758,13 @@ struct uclamp_rq {
 DECLARE_STATIC_KEY_FALSE(sched_uclamp_used);
 #endif /* CONFIG_UCLAMP_TASK */
 
+struct rq;
+#ifdef CONFIG_SCHED_THERMAL_PRESSURE
+extern void update_thermal_pressure(struct rq *rq);
+#else
+static inline void update_thermal_pressure(struct rq *rq) { }
+#endif
+
 struct rq {
 #ifdef CONFIG_UCLAMP_TASK
 	struct uclamp_rq	uclamp[UCLAMP_CNT] ____cacheline_aligned;
@@ -851,6 +858,10 @@ struct rq {
 	struct list_head cfs_tasks;
 
 	u64 rt_avg;
+#ifdef CONFIG_SCHED_THERMAL_PRESSURE
+	unsigned long thermal_avg;
+	u64 thermal_stamp;
+#endif
 	u64 age_stamp;
 	u64 idle_stamp;
 	u64 avg_idle;
