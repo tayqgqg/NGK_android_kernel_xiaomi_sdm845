@@ -796,9 +796,17 @@ static unsigned long task_h_load(struct task_struct *p);
  * Note: The tables runnable_avg_yN_inv and runnable_avg_yN_sum are
  * dependent on this value.
  */
-#define LOAD_AVG_PERIOD 32
-#define LOAD_AVG_MAX 47742 /* maximum possible load avg */
-#define LOAD_AVG_MAX_N 345 /* number of full periods to produce LOAD_AVG_MAX */
+#define LOAD_AVG_PERIOD CONFIG_PELT_HALFLIFE
+#if CONFIG_PELT_HALFLIFE == 8
+#define LOAD_AVG_MAX 12326
+#define LOAD_AVG_MAX_N 87
+#elif CONFIG_PELT_HALFLIFE == 16
+#define LOAD_AVG_MAX 24130
+#define LOAD_AVG_MAX_N 174
+#elif CONFIG_PELT_HALFLIFE == 32
+#define LOAD_AVG_MAX 47742
+#define LOAD_AVG_MAX_N 347
+#endif
 
 /* Give new sched_entity start runnable values to heavy its load in infant time */
 void init_entity_runnable_average(struct sched_entity *se)
@@ -2922,6 +2930,7 @@ int sched_set_wake_up_idle(struct task_struct *p, int wake_up_idle)
 }
 EXPORT_SYMBOL(sched_set_wake_up_idle);
 
+#if CONFIG_PELT_HALFLIFE == 32
 /* Precomputed fixed inverse multiplies for multiplication by y^n */
 static const u32 runnable_avg_yN_inv[] = {
 	0xffffffff, 0xfa83b2da, 0xf5257d14, 0xefe4b99a, 0xeac0c6e6, 0xe5b906e6,
@@ -2951,6 +2960,39 @@ static const u32 __accumulated_sum_N32[] = {
 	    0, 23371, 35056, 40899, 43820, 45281,
 	46011, 46376, 46559, 46650, 46696, 46719,
 };
+#elif CONFIG_PELT_HALFLIFE == 16
+static const u32 runnable_avg_yN_inv[] = {
+	0xffffffff, 0xf5257d14, 0xeac0c6e6, 0xe0ccdeeb, 0xd744fcc9, 0xce248c14,
+	0xc5672a10, 0xbd08a39e, 0xb504f333, 0xad583ee9, 0xa5fed6a9, 0x9ef5325f,
+	0x9837f050, 0x91c3d373, 0x8b95c1e3, 0x85aac367,
+};
+
+static const u32 runnable_avg_yN_sum[] = {
+	0, 980, 1919, 2818, 3679, 4504,
+	5294, 6050, 6774, 7467, 8131, 8767,
+	9376, 9959, 10517, 11052, 11564,
+};
+
+static const u32 __accumulated_sum_N32[] = {
+	0, 11564, 17346, 20237, 21682, 22405,
+	22766, 22947, 23037, 23082, 23105,
+};
+#else
+static const u32 runnable_avg_yN_inv[] = {
+	0xffffffff, 0xeac0c6e6, 0xd744fcc9, 0xc5672a10, 0xb504f333, 0xa5fed6a9,
+	0x9837f050, 0x8b95c1e3,
+};
+
+static const u32 runnable_avg_yN_sum[] = {
+	0, 939, 1800, 2589, 3313, 3977,
+	4586, 5144, 5656,
+};
+
+static const u32 __accumulated_sum_N32[] = {
+	0, 5656, 8484, 9898, 10605, 10958,
+	11135, 11223, 11267, 11289, 11300,
+};
+#endif
 
 /*
  * Approximate:
@@ -9211,7 +9253,9 @@ void update_thermal_pressure(struct rq *rq)
 	s64 delta;
 
 	delta = now - READ_ONCE(rq->thermal_stamp);
-	periods = delta > 0 ? (u64)delta >> 20 : 0;
+	/* thermal tetap waktu paruh 32 ms, apa pun setelan PELT */
+	periods = delta > 0 ?
+		  (u64)delta >> (20 + ilog2(32 / LOAD_AVG_PERIOD)) : 0;
 	if (!periods)
 		return;
 

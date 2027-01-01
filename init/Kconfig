@@ -407,6 +407,27 @@ config IRQ_TIME_ACCOUNTING
 
 	  If in doubt, say N here.
 
+choice
+	prompt "Waktu paruh PELT"
+	default PELT_HALFLIFE_32
+
+config PELT_HALFLIFE_32
+	bool "32 ms"
+
+config PELT_HALFLIFE_16
+	bool "16 ms"
+
+config PELT_HALFLIFE_8
+	bool "8 ms"
+
+endchoice
+
+config PELT_HALFLIFE
+	int
+	default 8 if PELT_HALFLIFE_8
+	default 16 if PELT_HALFLIFE_16
+	default 32
+
 config SCHED_THERMAL_PRESSURE
 	bool "Rata-rata thermal pressure untuk kapasitas CFS"
 	depends on SMP
