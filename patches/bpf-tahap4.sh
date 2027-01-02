@@ -273,3 +273,11 @@ PY
 # pencatat log aktif lebih awal
 sed -i 's/^core_initcall(msm_register_ramoops_device);/pure_initcall(msm_register_ramoops_device);/; s/^postcore_initcall(ramoops_init);/pure_initcall(ramoops_init);/' fs/pstore/ram.c
 grep -q '^pure_initcall(ramoops_init);' fs/pstore/ram.c
+
+# JIT BPF harus aktif (tanpa ini crash -524)
+cat >> init/Kconfig <<'K'
+
+config BPF_JIT_DEFAULT_ON
+	def_bool y
+	depends on BPF_JIT_ALWAYS_ON && HAVE_EBPF_JIT && BPF_JIT
+K
