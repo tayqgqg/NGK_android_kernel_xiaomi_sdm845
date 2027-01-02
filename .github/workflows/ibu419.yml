@@ -1,0 +1,54 @@
+name: Ibuprofen 4.19 (AKEDORE)
+on:
+  push:
+    branches: [ibu419]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev zstd libarchive-tools gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          mkdir -p "$HOME/clang" && cd "$HOME/clang"
+          bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) -S
+          bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) --patch=glibc
+      - name: Source AKEDORE
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/Kyooyoukiee/kernel_419_xiaomi_beryllium 8cad244cc9ed62d78c44f372fffa23214670d468
+          git checkout -q FETCH_HEAD
+          git submodule update --init KernelSU
+      - name: Build
+        run: |
+          cd src
+          sed -i 's/-akedore-umrsrn-$MODBY-$REV$ED-NonKSU/-ibuprofen/' build_akedore.sh
+          CLANG_DIR="$HOME/clang" ./build_akedore.sh nosu 2>&1 | tee ../build.log
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md
+          cp src/out-nosu/arch/arm64/boot/Image.gz-dtb ak3/
+          cat > ak3/anykernel.sh <<'AK'
+          properties() { '
+          kernel.string=Ibuprofen 4.19 for beryllium (base AKEDORE/Aozora)
+          do.devicecheck=1
+          device.name1=beryllium
+          '; }
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=0;
+          . tools/ak3-core.sh;
+          dump_boot;
+          write_boot;
+          AK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ibuprofen-4.19-akedore-noSU
+          path: ak3/*
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
