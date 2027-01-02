@@ -1,0 +1,71 @@
+name: Ibuprofen 4.19
+on:
+  push:
+    branches: [ng419]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      XEC_CERT_SIZE: ${{ vars.XEC_CERT_SIZE }}
+      XEC_CERT_HASH: ${{ vars.XEC_CERT_HASH }}
+    strategy:
+      fail-fast: false
+      matrix:
+        touch: ['9.1.24', '10.3.7']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
+      - name: Fetch submodules
+        run: |
+          get() { rm -rf "$1"; git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
+          get arch/arm64/boot/dts/qcom-sdm845 Beryllium-4-19-Project/devicetree_qcom-sdm845 31ffde52ca75825dde9a403b0e58ee7507c39c2c
+          get arch/arm64/boot/dts/xiaomi dipper-419/devicetree_xiaomi cdf499947bb48ee95decdb683a140e2d440dbb62
+          get techpack/mi845 dipper-419/techpack_mi845 486ddda938d87a7e6f77fefdd97efc0de4e652bf
+      - name: Fetch KazeSU
+        run: |
+          rm -rf KernelSU
+          git clone -q https://github.com/KazeSU/KazeSU KernelSU
+          git -C KernelSU checkout -q 6b9209f5d76b38c5f91ac28fa151c9736ec0da09
+          git -C KernelSU apply --whitespace=nowarn ../patches/kazesu-4.19.patch
+      - name: Build
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          cp firmware/touch_fw_variant/${{ matrix.touch }}/* firmware/
+          touch .scmversion
+          M="make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi-"
+          $M vendor/nogravity-beryllium_defconfig
+          $M -j$(nproc) Image.gz-dtb 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md
+          cp out/arch/arm64/boot/Image.gz-dtb ak3/
+          cat > ak3/anykernel.sh <<'AK'
+          properties() { '
+          kernel.string=Ibuprofen 4.19 for beryllium (touch ${{ matrix.touch }})
+          do.devicecheck=1
+          device.name1=beryllium
+          '; }
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=0;
+          . tools/ak3-core.sh;
+          dump_boot;
+          write_boot;
+          AK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ibuprofen-4.19-thinlto-KazeSU-fw${{ matrix.touch }}
+          path: ak3/*
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log-${{ matrix.touch }}
+          path: build.log
