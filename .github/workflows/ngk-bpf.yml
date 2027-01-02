@@ -1,0 +1,87 @@
+name: Ibuprofen NGK + eBPF
+on:
+  push:
+    branches: [ibu419]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      XEC_CERT_SIZE: ${{ vars.XEC_CERT_SIZE }}
+      XEC_CERT_HASH: ${{ vars.XEC_CERT_HASH }}
+    strategy:
+      fail-fast: false
+      matrix:
+        touch: ['10.3.7']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ng419
+          fetch-depth: 1
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
+      - name: Transplant eBPF AKEDORE
+        run: |
+          git fetch -q --depth 1 https://github.com/Kyooyoukiee/kernel_419_xiaomi_beryllium 8cad244cc9ed62d78c44f372fffa23214670d468
+          A=FETCH_HEAD
+          git ls-tree -r --name-only $A -- kernel/bpf include/linux net/bpf include/uapi/linux |
+            grep -E '^(kernel/bpf|net/bpf)/|/(bpf|btf)[^/]*\.h$|^include/linux/(filter|skmsg)\.h$' > /tmp/files
+          echo net/core/filter.c >> /tmp/files
+          git checkout $A -- $(cat /tmp/files)
+          python3 - <<'PY'
+          p='kernel/sys.c'; s=open(p).read()
+          old='memcpy(&tmp, utsname(), sizeof(tmp));\n'
+          i=s.index('SYSCALL_DEFINE1(newuname'); j=s.index(old,i)+len(old)
+          add=('\tif (!strncmp(current->comm, "bpfloader", 9) ||\n'
+               '\t    !strncmp(current->comm, "netbpfload", 10) ||\n'
+               '\t    !strncmp(current->comm, "netd", 4))\n'
+               '\t\tstrcpy(tmp.release, "5.10.245");\n')
+          open(p,'w').write(s[:j]+add+s[j:])
+          PY
+          git diff --cached --stat | tail -1
+      - name: Fetch submodules
+        run: |
+          get() { rm -rf "$1"; git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
+          get arch/arm64/boot/dts/qcom-sdm845 Beryllium-4-19-Project/devicetree_qcom-sdm845 31ffde52ca75825dde9a403b0e58ee7507c39c2c
+          get arch/arm64/boot/dts/xiaomi dipper-419/devicetree_xiaomi cdf499947bb48ee95decdb683a140e2d440dbb62
+          get techpack/mi845 dipper-419/techpack_mi845 486ddda938d87a7e6f77fefdd97efc0de4e652bf
+      - name: Build
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          cp firmware/touch_fw_variant/${{ matrix.touch }}/* firmware/
+          touch .scmversion
+          M="make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi-"
+          $M vendor/nogravity-beryllium_defconfig
+          scripts/config --file out/.config -d KSU
+          $M olddefconfig
+          $M -k -j$(nproc) Image.gz-dtb 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md
+          cp out/arch/arm64/boot/Image.gz ak3/
+          cat > ak3/anykernel.sh <<'AK'
+          properties() { '
+          kernel.string=Ibuprofen 4.19 for beryllium (touch ${{ matrix.touch }})
+          do.devicecheck=1
+          device.name1=beryllium
+          '; }
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=0;
+          . tools/ak3-core.sh;
+          dump_boot;
+          write_boot;
+          AK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ibuprofen-4.19-bpf-noSU-fw${{ matrix.touch }}
+          path: ak3/*
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ngk-bpf-log-${{ matrix.touch }}
+          path: build.log
