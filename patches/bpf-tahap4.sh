@@ -269,3 +269,7 @@ p='kernel/bpf/bpf_struct_ops_types.h'; s=open(p).read()
 s,c=re.subn(r'BPF_STRUCT_OPS_TYPE\(tcp_congestion_ops\)\n','',s); assert c
 open(p,'w').write(s)
 PY
+
+# pencatat log aktif lebih awal
+sed -i 's/^core_initcall(msm_register_ramoops_device);/pure_initcall(msm_register_ramoops_device);/; s/^postcore_initcall(ramoops_init);/pure_initcall(ramoops_init);/' fs/pstore/ram.c
+grep -q '^pure_initcall(ramoops_init);' fs/pstore/ram.c
