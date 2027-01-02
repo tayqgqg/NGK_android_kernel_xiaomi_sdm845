@@ -310,6 +310,11 @@ assert old in s
 open(p,'w').write(s.replace(old,"(!ctrl->qmenu[ptr.p_s32[idx]] ||\n\t\t     !ctrl->qmenu[ptr.p_s32[idx]][0]))",1))
 PY
 
+
+
+# DTB NGK butuh 520 dan 675 MHz
+sed -i 's/F(596000000, P_CRC_DIV,  1, 0, 0),/F(520000000, P_CRC_DIV,  1, 0, 0),\n\t&/; s/F(710000000, P_CRC_DIV,  1, 0, 0),/F(675000000, P_CRC_DIV,  1, 0, 0),\n\t&/' drivers/clk/qcom/gpucc-sdm845.c
+
 # DEBUG sementara: panic setelah 120 detik
 cat >> kernel/panic.c <<'C'
 
@@ -327,6 +332,3 @@ static int __init ngk_dbg_init(void)
 }
 late_initcall(ngk_dbg_init);
 C
-
-# tabel clock GPU harus cocok dengan DTB AKEDORE (ada 144 MHz)
-git checkout -q 8cad244cc9ed62d78c44f372fffa23214670d468 -- drivers/clk/qcom/gpucc-sdm845.c
