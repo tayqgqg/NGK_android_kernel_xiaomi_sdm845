@@ -29,7 +29,7 @@ jobs:
           A=FETCH_HEAD
           git ls-tree -r --name-only $A -- kernel/bpf include/linux net/bpf include/uapi/linux |
             grep -E '^(kernel/bpf|net/bpf)/|/(bpf|btf)[^/]*\.h$|^include/linux/(filter|skmsg)\.h$' > /tmp/files
-          echo net/core/filter.c >> /tmp/files
+          printf "%s\n" net/core/filter.c include/linux/capability.h include/uapi/linux/capability.h security/selinux/include/classmap.h >> /tmp/files
           git checkout $A -- $(cat /tmp/files)
           python3 - <<'PY'
           p='kernel/sys.c'; s=open(p).read()
