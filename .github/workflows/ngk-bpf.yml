@@ -88,6 +88,7 @@ jobs:
           f=techpack/mi845/input/touchscreen/nt36xxx_los/nt36xxx.c
           sed -i 's/ret = drm_panel_notifier_register(active_panel, &ts->notifier);/ret = active_panel ? drm_panel_notifier_register(active_panel, \&ts->notifier) : 0;/' $f
           grep -n 'ret = active_panel ?' $f
+          bash patches/bpf-tahap-dtb.sh
       - name: Fetch KazeSU
         run: |
           rm -rf KernelSU
