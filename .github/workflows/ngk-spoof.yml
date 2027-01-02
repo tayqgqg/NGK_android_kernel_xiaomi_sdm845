@@ -61,6 +61,11 @@ jobs:
           get arch/arm64/boot/dts/qcom-sdm845 Beryllium-4-19-Project/devicetree_qcom-sdm845 31ffde52ca75825dde9a403b0e58ee7507c39c2c
           get arch/arm64/boot/dts/xiaomi dipper-419/devicetree_xiaomi cdf499947bb48ee95decdb683a140e2d440dbb62
           get techpack/mi845 dipper-419/techpack_mi845 486ddda938d87a7e6f77fefdd97efc0de4e652bf
+      - name: Perbaiki crash touchscreen
+        run: |
+          f=techpack/mi845/input/touchscreen/nt36xxx_los/nt36xxx.c
+          sed -i 's/ret = drm_panel_notifier_register(active_panel, &ts->notifier);/ret = active_panel ? drm_panel_notifier_register(active_panel, \&ts->notifier) : 0;/' $f
+          grep -n 'ret = active_panel ?' $f
       - name: Fetch KazeSU
         run: |
           rm -rf KernelSU
@@ -82,7 +87,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
           rm -rf ak3/.git ak3/.github ak3/README.md
-          cp out/arch/arm64/boot/Image.gz ak3/
+          cp out/arch/arm64/boot/Image.gz-dtb ak3/
           cat > ak3/anykernel.sh <<'AK'
           properties() { '
           kernel.string=Ibuprofen 4.19 for beryllium (touch ${{ matrix.touch }})
@@ -97,7 +102,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-4.19-log2-noSU-fw${{ matrix.touch }}
+          name: ibuprofen-4.19-dtbngk-noSU-fw${{ matrix.touch }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
