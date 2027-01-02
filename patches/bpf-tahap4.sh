@@ -327,3 +327,6 @@ static int __init ngk_dbg_init(void)
 }
 late_initcall(ngk_dbg_init);
 C
+
+# tabel clock GPU harus cocok dengan DTB AKEDORE (ada 144 MHz)
+git checkout -q 8cad244cc9ed62d78c44f372fffa23214670d468 -- drivers/clk/qcom/gpucc-sdm845.c
