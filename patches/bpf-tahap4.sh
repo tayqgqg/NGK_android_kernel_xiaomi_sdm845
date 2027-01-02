@@ -285,3 +285,19 @@ K
 # debug: jangan potong log netbpfload
 sed -i 's/if (!(devkmsg_log \& DEVKMSG_LOG_MASK_ON)) {$/if (0) {/' kernel/printk/printk.c
 grep -q 'if (0) {' kernel/printk/printk.c
+
+git checkout -q 8cad244cc9ed62d78c44f372fffa23214670d468 -- net/core/bpf_sk_storage.c
+python3 - <<'PY'
+def sub(p,old,new):
+    s=open(p).read(); assert old in s, p+': '+old; open(p,'w').write(s.replace(old,new,1))
+sub('kernel/bpf/syscall.c','\tmap = find_and_alloc_map(attr);\n','\tif (attr->map_type == BPF_MAP_TYPE_DEVMAP ||\n\t    attr->map_type == BPF_MAP_TYPE_DEVMAP_HASH)\n\t\tattr->map_flags |= BPF_F_RDONLY_PROG;\n\n\tmap = find_and_alloc_map(attr);\n')
+sub('include/linux/bpf_types.h','BPF_MAP_TYPE(BPF_MAP_TYPE_SK_STORAGE, htab_map_ops)','BPF_MAP_TYPE(BPF_MAP_TYPE_SK_STORAGE, sk_storage_map_ops)')
+sub('include/net/sock.h','\tstruct rcu_head\t\tsk_rcu;\n','#ifdef CONFIG_BPF_SYSCALL\n\tstruct bpf_local_storage __rcu\t*sk_bpf_storage;\n#endif\n\tstruct rcu_head\t\tsk_rcu;\n')
+p='net/core/sock.c'
+sub(p,'#include <net/sock_reuseport.h>\n','#include <net/sock_reuseport.h>\n#include <net/bpf_sk_storage.h>\n')
+sub(p,'\tif (atomic_read(&sk->sk_omem_alloc))','#ifdef CONFIG_BPF_SYSCALL\n\tbpf_sk_storage_free(sk);\n#endif\n\n\tif (atomic_read(&sk->sk_omem_alloc))')
+sub(p,'RCU_INIT_POINTER(newsk->sk_reuseport_cb, NULL);\n','RCU_INIT_POINTER(newsk->sk_reuseport_cb, NULL);\n#ifdef CONFIG_BPF_SYSCALL\n\t\tRCU_INIT_POINTER(newsk->sk_bpf_storage, NULL);\n\t\tif (bpf_sk_storage_clone(sk, newsk)) {\n\t\t\tsk_free_unlock_clone(newsk);\n\t\t\tnewsk = NULL;\n\t\t\tgoto out;\n\t\t}\n#endif\n')
+p='net/core/bpf_sk_storage.c'; s=open(p).read()
+open(p,'w').write(s[:s.index('struct bpf_sk_storage_diag {')])
+PY
+echo 'obj-$(CONFIG_BPF_SYSCALL) += bpf_sk_storage.o' >> net/core/Makefile
