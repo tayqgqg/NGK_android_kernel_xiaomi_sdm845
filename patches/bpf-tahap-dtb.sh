@@ -14,3 +14,10 @@ cat >> arch/arm64/boot/dts/qcom-sdm845/sdm845-sde.dtsi <<'D'
 	/delete-property/ qcom,dsi-phy-regulator-min-datarate-bps;
 };
 D
+cat >> arch/arm64/boot/dts/qcom-sdm845/sdm845-sde.dtsi <<'D'
+
+&mdss_mdp {
+	qcom,sde-min-llcc-ib-kbps = <6400000>;
+	qcom,sde-min-dram-ib-kbps = <6400000>;
+};
+D
