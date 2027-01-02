@@ -1,7 +1,7 @@
 name: Neutron
 on:
   push:
-    branches: [neutron, thinlto]
+    branches: [nosu]
   workflow_dispatch:
 jobs:
   build:
@@ -54,7 +54,7 @@ jobs:
           test $(ls ak3/dtb | wc -l) -eq 12
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-neutron-thinlto-4.9.394-KazeSU-beryllium
+          name: ibuprofen-neutron-thinlto-4.9.394-noSU-APatch-beryllium
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
