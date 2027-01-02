@@ -45,6 +45,16 @@ jobs:
           i=s.index('static int __init ramoops_init(void)')
           open(p,'w').write(s[:i]+blk+s[i:])
           PY
+      - name: Sediakan area log selalu
+        run: |
+          python3 - <<'PY'
+          def edit(p, old, new):
+              s=open(p).read(); assert old in s, p+': '+old
+              open(p,'w').write(s.replace(old,new,1))
+          edit('fs/pstore/ram.c','static int __init ramoops_memreserve(char *p)','int __init ramoops_memreserve(char *p)')
+          edit('arch/arm64/mm/init.c','\tearly_init_fdt_scan_reserved_mem();',
+               '\t{\n\t\textern int ramoops_memreserve(char *p);\n\t\tstatic char sz[] __initdata = "4M";\n\n\t\tramoops_memreserve(sz);\n\t}\n\tearly_init_fdt_scan_reserved_mem();')
+          PY
       - name: Fetch submodules
         run: |
           get() { rm -rf "$1"; git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
@@ -87,7 +97,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-4.19-log-noSU-fw${{ matrix.touch }}
+          name: ibuprofen-4.19-log2-noSU-fw${{ matrix.touch }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
