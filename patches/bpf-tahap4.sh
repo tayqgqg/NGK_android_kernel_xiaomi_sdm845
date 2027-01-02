@@ -281,3 +281,7 @@ config BPF_JIT_DEFAULT_ON
 	def_bool y
 	depends on BPF_JIT_ALWAYS_ON && HAVE_EBPF_JIT && BPF_JIT
 K
+
+# debug: jangan potong log netbpfload
+sed -i 's/if (!(devkmsg_log \& DEVKMSG_LOG_MASK_ON)) {$/if (0) {/' kernel/printk/printk.c
+grep -q 'if (0) {' kernel/printk/printk.c
