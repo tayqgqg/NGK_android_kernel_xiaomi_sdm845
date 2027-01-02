@@ -55,6 +55,10 @@ jobs:
           edit('arch/arm64/mm/init.c','\tearly_init_fdt_scan_reserved_mem();',
                '\t{\n\t\textern int ramoops_memreserve(char *p);\n\t\tstatic char sz[] __initdata = "4M";\n\n\t\tramoops_memreserve(sz);\n\t}\n\tearly_init_fdt_scan_reserved_mem();')
           PY
+      - name: Tambah EROFS dari AKEDORE
+        run: |
+          echo c2V0IC1lCmdpdCBmZXRjaCAtcSAtLWRlcHRoIDEgaHR0cHM6Ly9naXRodWIuY29tL0t5b295b3VraWVlL2tlcm5lbF80MTlfeGlhb21pX2JlcnlsbGl1bSA4Y2FkMjQ0Y2M5ZWQ2MmQ3OGM0NGYzNzJmZmZhMjMyMTQ2NzBkNDY4CmdpdCBjaGVja291dCBGRVRDSF9IRUFEIC0tIGZzL2Vyb2ZzIGluY2x1ZGUvdHJhY2UvZXZlbnRzL2Vyb2ZzLmgKc2VkIC1pICcvZHJpdmVyc1wvc3RhZ2luZ1wvZXJvZnNcL0tjb25maWcvZCcgZHJpdmVycy9zdGFnaW5nL0tjb25maWcKc2VkIC1pICcvQ09ORklHX0VST0ZTX0ZTL2QnIGRyaXZlcnMvc3RhZ2luZy9NYWtlZmlsZQpncmVwIC1xICdmcy9lcm9mcy9LY29uZmlnJyBmcy9LY29uZmlnIHx8IHNlZCAtaSAnMCwvc291cmNlICJmc1wvc3F1YXNoZnNcL0tjb25maWciL3MvL3NvdXJjZSAiZnNcL3NxdWFzaGZzXC9LY29uZmlnIlxuc291cmNlICJmc1wvZXJvZnNcL0tjb25maWciLycgZnMvS2NvbmZpZwpncmVwIC1xICdlcm9mcy8nIGZzL01ha2VmaWxlIHx8IHByaW50ZiAnb2JqLSQoQ09ORklHX0VST0ZTX0ZTKSArPSBlcm9mcy9cbicgPj4gZnMvTWFrZWZpbGUKcHJpbnRmICdcbkNPTkZJR19FUk9GU19GUz15XG5DT05GSUdfRVJPRlNfRlNfWEFUVFI9eVxuQ09ORklHX0VST0ZTX0ZTX1BPU0lYX0FDTD15XG5DT05GSUdfRVJPRlNfRlNfU0VDVVJJVFk9eVxuQ09ORklHX0VST0ZTX0ZTX1pJUD15XG5DT05GSUdfRVJPRlNfRlNfUENQVV9LVEhSRUFEPXlcbkNPTkZJR19FUk9GU19GU19QQ1BVX0tUSFJFQURfSElQUkk9eVxuJyA+PiBhcmNoL2FybTY0L2NvbmZpZ3MvdmVuZG9yL25vZ3Jhdml0eS1iZXJ5bGxpdW1fZGVmY29uZmlnCmNhdCA+IC90bXAvY29tcGF0LmggPDwnSCcKLyogY29tcGF0IE5HSyA0LjE5ICovCiNpbmNsdWRlIDxsaW51eC9zY2hlZC5oPgojaW5jbHVkZSA8bGludXgvcGFnZW1hcC5oPgojaW5jbHVkZSA8bGludXgvbW0uaD4KI2luY2x1ZGUgPHVhcGkvbGludXgvc2NoZWQvdHlwZXMuaD4KI2lmbmRlZiBFUk9GU19TVVBFUl9NQUdJQ19WMQojZGVmaW5lIEVST0ZTX1NVUEVSX01BR0lDX1YxIDB4RTBGNUUxRTIKI2VuZGlmCnN0YXRpYyBpbmxpbmUgdm9pZCBzY2hlZF9zZXRfZmlmb19sb3coc3RydWN0IHRhc2tfc3RydWN0ICpwKQp7CglzdHJ1Y3Qgc2NoZWRfcGFyYW0gc3AgPSB7IC5zY2hlZF9wcmlvcml0eSA9IDEgfTsKCXNjaGVkX3NldHNjaGVkdWxlcl9ub2NoZWNrKHAsIFNDSEVEX0ZJRk8sICZzcCk7Cn0Kc3RhdGljIGlubGluZSB2b2lkIHNjaGVkX3NldF9ub3JtYWwoc3RydWN0IHRhc2tfc3RydWN0ICpwLCBpbnQgbmljZSkKewoJc3RydWN0IHNjaGVkX3BhcmFtIHNwID0geyAuc2NoZWRfcHJpb3JpdHkgPSAwIH07CglzY2hlZF9zZXRzY2hlZHVsZXJfbm9jaGVjayhwLCBTQ0hFRF9OT1JNQUwsICZzcCk7CglzZXRfdXNlcl9uaWNlKHAsIG5pY2UpOwp9CnN0YXRpYyBpbmxpbmUgdm9pZCBhdHRhY2hfcGFnZV9wcml2YXRlKHN0cnVjdCBwYWdlICpwYWdlLCB2b2lkICpkYXRhKQp7CglnZXRfcGFnZShwYWdlKTsKCXNldF9wYWdlX3ByaXZhdGUocGFnZSwgKHVuc2lnbmVkIGxvbmcpZGF0YSk7CglTZXRQYWdlUHJpdmF0ZShwYWdlKTsKfQpzdGF0aWMgaW5saW5lIHZvaWQgKmRldGFjaF9wYWdlX3ByaXZhdGUoc3RydWN0IHBhZ2UgKnBhZ2UpCnsKCXZvaWQgKmRhdGEgPSAodm9pZCAqKXBhZ2VfcHJpdmF0ZShwYWdlKTsKCglpZiAoIVBhZ2VQcml2YXRlKHBhZ2UpKQoJCXJldHVybiBOVUxMOwoJQ2xlYXJQYWdlUHJpdmF0ZShwYWdlKTsKCXNldF9wYWdlX3ByaXZhdGUocGFnZSwgMCk7CglwdXRfcGFnZShwYWdlKTsKCXJldHVybiBkYXRhOwp9CkgKc2VkIC1pICcwLC8jaW5jbHVkZSAiZXJvZnNfZnMuaCIvcy8vI2luY2x1ZGUgImVyb2ZzX2ZzLmgiXG4jaW5jbHVkZSAiY29tcGF0LmgiLycgZnMvZXJvZnMvaW50ZXJuYWwuaApjcCAvdG1wL2NvbXBhdC5oIGZzL2Vyb2ZzL2NvbXBhdC5oCmdyZXAgLXEgJ2NvbXBhdC5oJyBmcy9lcm9mcy9pbnRlcm5hbC5oCg== | base64 -d > /tmp/erofs.sh
+          bash -e /tmp/erofs.sh
       - name: Fetch submodules
         run: |
           get() { rm -rf "$1"; git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
@@ -102,7 +106,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-4.19-touchfix-noSU-fw${{ matrix.touch }}
+          name: ibuprofen-4.19-erofs-noSU-fw${{ matrix.touch }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
