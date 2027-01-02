@@ -309,3 +309,21 @@ old="ctrl->qmenu[ptr.p_s32[idx]][0] == '\\0')"
 assert old in s
 open(p,'w').write(s.replace(old,"(!ctrl->qmenu[ptr.p_s32[idx]] ||\n\t\t     !ctrl->qmenu[ptr.p_s32[idx]][0]))",1))
 PY
+
+# DEBUG sementara: panic setelah 120 detik
+cat >> kernel/panic.c <<'C'
+
+#include <linux/workqueue.h>
+static void ngk_dbg_panic(struct work_struct *w)
+{
+	panic_timeout = 5;
+	panic("NGK debug: panic paksa");
+}
+static DECLARE_DELAYED_WORK(ngk_dbg_work, ngk_dbg_panic);
+static int __init ngk_dbg_init(void)
+{
+	schedule_delayed_work(&ngk_dbg_work, 120 * HZ);
+	return 0;
+}
+late_initcall(ngk_dbg_init);
+C
