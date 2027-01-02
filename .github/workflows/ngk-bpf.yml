@@ -1,0 +1,133 @@
+name: Ibuprofen NGK BPF
+on:
+  push:
+    branches: [ibu419]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      XEC_CERT_SIZE: ${{ vars.XEC_CERT_SIZE }}
+      XEC_CERT_HASH: ${{ vars.XEC_CERT_HASH }}
+    strategy:
+      fail-fast: false
+      matrix:
+        touch: ['10.3.7']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ng419
+          fetch-depth: 1
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
+          git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
+      - name: Palsukan versi 5.10
+        run: |
+          python3 - <<'PY'
+          p='kernel/sys.c'; s=open(p).read()
+          old='memcpy(&tmp, utsname(), sizeof(tmp));\n'
+          i=s.index('SYSCALL_DEFINE1(newuname'); j=s.index(old,i)+len(old)
+          add=('\tif (!strncmp(current->comm, "bpfloader", 9) ||\n'
+               '\t    !strncmp(current->comm, "netbpfload", 10) ||\n'
+               '\t    !strncmp(current->comm, "netd", 4))\n'
+               '\t\tstrcpy(tmp.release, "5.10.245");\n')
+          open(p,'w').write(s[:j]+add+s[j:])
+          PY
+          git diff --stat | tail -1
+      - name: Pencatat log ramoops
+        run: |
+          python3 - <<'PY'
+          import base64
+          p='fs/pstore/ram.c'; s=open(p).read()
+          blk=base64.b64decode('I2luY2x1ZGUgPGxpbnV4L21lbWJsb2NrLmg+CgpzdHJ1Y3QgcmFtb29wc19wbGF0Zm9ybV9kYXRhIHJhbW9vcHNfZGF0YTsKc3RhdGljIHN0cnVjdCBwbGF0Zm9ybV9kZXZpY2UgcmFtb29wc19kZXYgID0gewoJLm5hbWUgPSAicmFtb29wcyIsCgkuZGV2ID0gewoJCS5wbGF0Zm9ybV9kYXRhID0gJnJhbW9vcHNfZGF0YSwKCX0sCn07CgpzdGF0aWMgaW50IF9faW5pdCByYW1vb3BzX21lbXJlc2VydmUoY2hhciAqcCkKewoJdW5zaWduZWQgbG9uZyBzaXplOwoKCWlmICghcCkKCQlyZXR1cm4gMTsKCglzaXplID0gbWVtcGFyc2UocCwgJnApICYgUEFHRV9NQVNLOwoJcmFtb29wc19kYXRhLm1lbV9zaXplID0gc2l6ZTsKCXJhbW9vcHNfZGF0YS5tZW1fYWRkcmVzcyA9IDB4QjAwMDAwMDA7CglyYW1vb3BzX2RhdGEuY29uc29sZV9zaXplID0gc2l6ZSAvIDI7CglyYW1vb3BzX2RhdGEucG1zZ19zaXplID0gc2l6ZSAvIDI7CglyYW1vb3BzX2RhdGEuZHVtcF9vb3BzID0gMTsKCglwcl9pbmZvKCJtc21fcmVzZXJ2ZV9yYW1vb3BzX21lbW9yeSBhZGRyPSVsbHgsc2l6ZT0lbHhcbiIsCgkJcmFtb29wc19kYXRhLm1lbV9hZGRyZXNzLCByYW1vb3BzX2RhdGEubWVtX3NpemUpOwoJcHJfaW5mbygibXNtX3Jlc2VydmVfcmFtb29wc19tZW1vcnkgcmVjb3JkX3NpemU9JWx4LGZ0cmFjZV9zaXplPSVseFxuIiwKCQlyYW1vb3BzX2RhdGEucmVjb3JkX3NpemUsIHJhbW9vcHNfZGF0YS5mdHJhY2Vfc2l6ZSk7CgoJbWVtYmxvY2tfcmVzZXJ2ZShyYW1vb3BzX2RhdGEubWVtX2FkZHJlc3MsIHJhbW9vcHNfZGF0YS5tZW1fc2l6ZSk7CgoJcmV0dXJuIDA7Cn0KZWFybHlfcGFyYW0oInJhbW9vcHNfbWVtcmVzZXJ2ZSIsIHJhbW9vcHNfbWVtcmVzZXJ2ZSk7CgpzdGF0aWMgaW50IF9faW5pdCBtc21fcmVnaXN0ZXJfcmFtb29wc19kZXZpY2Uodm9pZCkKewoJcHJfaW5mbygibXNtX3JlZ2lzdGVyX3JhbW9vcHNfZGV2aWNlXG4iKTsKCWlmIChwbGF0Zm9ybV9kZXZpY2VfcmVnaXN0ZXIoJnJhbW9vcHNfZGV2KSkKCQlwcl9pbmZvKCJVbmFibGUgdG8gcmVnaXN0ZXIgcmFtb29wcyBwbGF0Zm9ybSBkZXZpY2VcbiIpOwoJcmV0dXJuIDA7Cn0KY29yZV9pbml0Y2FsbChtc21fcmVnaXN0ZXJfcmFtb29wc19kZXZpY2UpOwoK').decode()
+          i=s.index('static int __init ramoops_init(void)')
+          open(p,'w').write(s[:i]+blk+s[i:])
+          PY
+      - name: Sediakan area log selalu
+        run: |
+          python3 - <<'PY'
+          def edit(p, old, new):
+              s=open(p).read(); assert old in s, p+': '+old
+              open(p,'w').write(s.replace(old,new,1))
+          edit('fs/pstore/ram.c','static int __init ramoops_memreserve(char *p)','int __init ramoops_memreserve(char *p)')
+          edit('arch/arm64/mm/init.c','\tearly_init_fdt_scan_reserved_mem();',
+               '\t{\n\t\textern int ramoops_memreserve(char *p);\n\t\tstatic char sz[] __initdata = "4M";\n\n\t\tramoops_memreserve(sz);\n\t}\n\tearly_init_fdt_scan_reserved_mem();')
+          PY
+      - name: Tambah EROFS dari AKEDORE
+        run: |
+          echo c2V0IC1lCmdpdCBmZXRjaCAtcSAtLWRlcHRoIDEgaHR0cHM6Ly9naXRodWIuY29tL0t5b295b3VraWVlL2tlcm5lbF80MTlfeGlhb21pX2JlcnlsbGl1bSA4Y2FkMjQ0Y2M5ZWQ2MmQ3OGM0NGYzNzJmZmZhMjMyMTQ2NzBkNDY4CmdpdCBjaGVja291dCBGRVRDSF9IRUFEIC0tIGZzL2Vyb2ZzIGluY2x1ZGUvdHJhY2UvZXZlbnRzL2Vyb2ZzLmgKc2VkIC1pICcvZHJpdmVyc1wvc3RhZ2luZ1wvZXJvZnNcL0tjb25maWcvZCcgZHJpdmVycy9zdGFnaW5nL0tjb25maWcKc2VkIC1pICcvQ09ORklHX0VST0ZTX0ZTL2QnIGRyaXZlcnMvc3RhZ2luZy9NYWtlZmlsZQpncmVwIC1xICdmcy9lcm9mcy9LY29uZmlnJyBmcy9LY29uZmlnIHx8IHNlZCAtaSAnMCwvc291cmNlICJmc1wvc3F1YXNoZnNcL0tjb25maWciL3MvL3NvdXJjZSAiZnNcL3NxdWFzaGZzXC9LY29uZmlnIlxuc291cmNlICJmc1wvZXJvZnNcL0tjb25maWciLycgZnMvS2NvbmZpZwpncmVwIC1xICdlcm9mcy8nIGZzL01ha2VmaWxlIHx8IHByaW50ZiAnb2JqLSQoQ09ORklHX0VST0ZTX0ZTKSArPSBlcm9mcy9cbicgPj4gZnMvTWFrZWZpbGUKcHJpbnRmICdcbkNPTkZJR19FUk9GU19GUz15XG5DT05GSUdfRVJPRlNfRlNfWEFUVFI9eVxuQ09ORklHX0VST0ZTX0ZTX1BPU0lYX0FDTD15XG5DT05GSUdfRVJPRlNfRlNfU0VDVVJJVFk9eVxuQ09ORklHX0VST0ZTX0ZTX1pJUD15XG5DT05GSUdfRVJPRlNfRlNfUENQVV9LVEhSRUFEPXlcbkNPTkZJR19FUk9GU19GU19QQ1BVX0tUSFJFQURfSElQUkk9eVxuJyA+PiBhcmNoL2FybTY0L2NvbmZpZ3MvdmVuZG9yL25vZ3Jhdml0eS1iZXJ5bGxpdW1fZGVmY29uZmlnCmNhdCA+IC90bXAvY29tcGF0LmggPDwnSCcKLyogY29tcGF0IE5HSyA0LjE5ICovCiNpbmNsdWRlIDxsaW51eC9zY2hlZC5oPgojaW5jbHVkZSA8bGludXgvcGFnZW1hcC5oPgojaW5jbHVkZSA8bGludXgvbW0uaD4KI2luY2x1ZGUgPHVhcGkvbGludXgvc2NoZWQvdHlwZXMuaD4KI2lmbmRlZiBFUk9GU19TVVBFUl9NQUdJQ19WMQojZGVmaW5lIEVST0ZTX1NVUEVSX01BR0lDX1YxIDB4RTBGNUUxRTIKI2VuZGlmCnN0YXRpYyBpbmxpbmUgdm9pZCBzY2hlZF9zZXRfZmlmb19sb3coc3RydWN0IHRhc2tfc3RydWN0ICpwKQp7CglzdHJ1Y3Qgc2NoZWRfcGFyYW0gc3AgPSB7IC5zY2hlZF9wcmlvcml0eSA9IDEgfTsKCXNjaGVkX3NldHNjaGVkdWxlcl9ub2NoZWNrKHAsIFNDSEVEX0ZJRk8sICZzcCk7Cn0Kc3RhdGljIGlubGluZSB2b2lkIHNjaGVkX3NldF9ub3JtYWwoc3RydWN0IHRhc2tfc3RydWN0ICpwLCBpbnQgbmljZSkKewoJc3RydWN0IHNjaGVkX3BhcmFtIHNwID0geyAuc2NoZWRfcHJpb3JpdHkgPSAwIH07CglzY2hlZF9zZXRzY2hlZHVsZXJfbm9jaGVjayhwLCBTQ0hFRF9OT1JNQUwsICZzcCk7CglzZXRfdXNlcl9uaWNlKHAsIG5pY2UpOwp9CnN0YXRpYyBpbmxpbmUgdm9pZCBhdHRhY2hfcGFnZV9wcml2YXRlKHN0cnVjdCBwYWdlICpwYWdlLCB2b2lkICpkYXRhKQp7CglnZXRfcGFnZShwYWdlKTsKCXNldF9wYWdlX3ByaXZhdGUocGFnZSwgKHVuc2lnbmVkIGxvbmcpZGF0YSk7CglTZXRQYWdlUHJpdmF0ZShwYWdlKTsKfQpzdGF0aWMgaW5saW5lIHZvaWQgKmRldGFjaF9wYWdlX3ByaXZhdGUoc3RydWN0IHBhZ2UgKnBhZ2UpCnsKCXZvaWQgKmRhdGEgPSAodm9pZCAqKXBhZ2VfcHJpdmF0ZShwYWdlKTsKCglpZiAoIVBhZ2VQcml2YXRlKHBhZ2UpKQoJCXJldHVybiBOVUxMOwoJQ2xlYXJQYWdlUHJpdmF0ZShwYWdlKTsKCXNldF9wYWdlX3ByaXZhdGUocGFnZSwgMCk7CglwdXRfcGFnZShwYWdlKTsKCXJldHVybiBkYXRhOwp9CkgKc2VkIC1pICcwLC8jaW5jbHVkZSAiZXJvZnNfZnMuaCIvcy8vI2luY2x1ZGUgImVyb2ZzX2ZzLmgiXG4jaW5jbHVkZSAiY29tcGF0LmgiLycgZnMvZXJvZnMvaW50ZXJuYWwuaApjcCAvdG1wL2NvbXBhdC5oIGZzL2Vyb2ZzL2NvbXBhdC5oCmdyZXAgLXEgJ2NvbXBhdC5oJyBmcy9lcm9mcy9pbnRlcm5hbC5oCg== | base64 -d > /tmp/erofs.sh
+          bash -e /tmp/erofs.sh
+      - name: LZ4 baru dari AKEDORE (dibutuhkan EROFS)
+        run: |
+          # FETCH_HEAD masih menunjuk commit AKEDORE dari langkah sebelumnya
+          rm -rf lib/lz4
+          git checkout -q FETCH_HEAD -- lib/lz4 include/linux/lz4.h
+          # NGK belum punya makro SYM_*, jadi dipetakan ke ENTRY/ENDPROC
+          sed -i '/#include <linux\/version.h>/a #ifndef SYM_FUNC_START\n#define SYM_FUNC_START(n) ENTRY(n)\n#define SYM_FUNC_END(n) ENDPROC(n)\n#define SYM_INNER_LABEL(n, l) n:\n#endif' lib/lz4/lz4armv8/lz4armv8.S
+          grep -q 'define SYM_FUNC_START' lib/lz4/lz4armv8/lz4armv8.S
+      - uses: actions/checkout@v4
+        with:
+          ref: ibu419
+          path: ibu
+      - name: Transplant BPF (tahap 1-4)
+        run: |
+          mkdir -p patches
+          cp ibu/patches/bpf-tahap*.sh patches/
+          rm -rf ibu
+          bash patches/bpf-tahap4.sh
+      - name: Fetch submodules
+        run: |
+          get() { rm -rf "$1"; git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
+          get arch/arm64/boot/dts/qcom-sdm845 Beryllium-4-19-Project/devicetree_qcom-sdm845 31ffde52ca75825dde9a403b0e58ee7507c39c2c
+          get arch/arm64/boot/dts/xiaomi dipper-419/devicetree_xiaomi cdf499947bb48ee95decdb683a140e2d440dbb62
+          get techpack/mi845 dipper-419/techpack_mi845 486ddda938d87a7e6f77fefdd97efc0de4e652bf
+      - name: Perbaiki crash touchscreen
+        run: |
+          f=techpack/mi845/input/touchscreen/nt36xxx_los/nt36xxx.c
+          sed -i 's/ret = drm_panel_notifier_register(active_panel, &ts->notifier);/ret = active_panel ? drm_panel_notifier_register(active_panel, \&ts->notifier) : 0;/' $f
+          grep -n 'ret = active_panel ?' $f
+      - name: Fetch KazeSU
+        run: |
+          rm -rf KernelSU
+          git clone -q https://github.com/KazeSU/KazeSU KernelSU
+          git -C KernelSU checkout -q 6b9209f5d76b38c5f91ac28fa151c9736ec0da09
+          git -C KernelSU apply --whitespace=nowarn ../patches/kazesu-4.19.patch
+      - name: Build
+        run: |
+          export PATH="$HOME/clang/bin:$PATH"
+          cp firmware/touch_fw_variant/${{ matrix.touch }}/* firmware/
+          touch .scmversion
+          M="make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump STRIP=llvm-strip CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_COMPAT=arm-linux-gnueabi-"
+          $M vendor/nogravity-beryllium_defconfig
+          scripts/config --file out/.config -d KSU
+          $M olddefconfig
+          $M -k -j$(nproc) Image.gz-dtb 2>&1 | tee build.log
+          test ${PIPESTATUS[0]} -eq 0
+      - name: Package
+        run: |
+          git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
+          rm -rf ak3/.git ak3/.github ak3/README.md
+          cp out/arch/arm64/boot/Image.gz ak3/
+          cat > ak3/anykernel.sh <<'AK'
+          properties() { '
+          kernel.string=Ibuprofen 4.19 for beryllium (BPF, touch ${{ matrix.touch }})
+          do.devicecheck=1
+          device.name1=beryllium
+          '; }
+          BLOCK=/dev/block/bootdevice/by-name/boot;
+          IS_SLOT_DEVICE=0;
+          . tools/ak3-core.sh;
+          dump_boot;
+          write_boot;
+          AK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ibuprofen-4.19-bpf-noSU-fw${{ matrix.touch }}
+          path: ak3/*
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ngk-bpf-log-${{ matrix.touch }}
+          path: build.log
