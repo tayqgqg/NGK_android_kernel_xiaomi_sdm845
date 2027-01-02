@@ -48,6 +48,12 @@ jobs:
           get arch/arm64/boot/dts/qcom-sdm845 Beryllium-4-19-Project/devicetree_qcom-sdm845 31ffde52ca75825dde9a403b0e58ee7507c39c2c
           get arch/arm64/boot/dts/xiaomi dipper-419/devicetree_xiaomi cdf499947bb48ee95decdb683a140e2d440dbb62
           get techpack/mi845 dipper-419/techpack_mi845 486ddda938d87a7e6f77fefdd97efc0de4e652bf
+      - name: Fetch KazeSU
+        run: |
+          rm -rf KernelSU
+          git clone -q https://github.com/KazeSU/KazeSU KernelSU
+          git -C KernelSU checkout -q 6b9209f5d76b38c5f91ac28fa151c9736ec0da09
+          git -C KernelSU apply --whitespace=nowarn ../patches/kazesu-4.19.patch
       - name: Build
         run: |
           export PATH="$HOME/clang/bin:$PATH"
