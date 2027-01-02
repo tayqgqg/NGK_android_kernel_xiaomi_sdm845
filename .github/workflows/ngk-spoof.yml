@@ -87,7 +87,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/osm0sis/AnyKernel3 ak3
           rm -rf ak3/.git ak3/.github ak3/README.md
-          cp out/arch/arm64/boot/Image.gz-dtb ak3/
+          cp out/arch/arm64/boot/Image.gz ak3/
           cat > ak3/anykernel.sh <<'AK'
           properties() { '
           kernel.string=Ibuprofen 4.19 for beryllium (touch ${{ matrix.touch }})
@@ -102,7 +102,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-4.19-dtbngk-noSU-fw${{ matrix.touch }}
+          name: ibuprofen-4.19-touchfix-noSU-fw${{ matrix.touch }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
