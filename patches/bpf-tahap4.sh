@@ -301,3 +301,11 @@ p='net/core/bpf_sk_storage.c'; s=open(p).read()
 open(p,'w').write(s[:s.index('struct bpf_sk_storage_diag {')])
 PY
 echo 'obj-$(CONFIG_BPF_SYSCALL) += bpf_sk_storage.o' >> net/core/Makefile
+
+# panic video: entri menu v4l2 bisa NULL
+python3 - <<'PY'
+p='drivers/media/v4l2-core/v4l2-ctrls.c'; s=open(p).read()
+old="ctrl->qmenu[ptr.p_s32[idx]][0] == '\\0')"
+assert old in s
+open(p,'w').write(s.replace(old,"(!ctrl->qmenu[ptr.p_s32[idx]] ||\n\t\t     !ctrl->qmenu[ptr.p_s32[idx]][0]))",1))
+PY
