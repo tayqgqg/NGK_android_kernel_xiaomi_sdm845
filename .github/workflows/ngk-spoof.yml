@@ -1,4 +1,4 @@
-name: Ibuprofen NGK + eBPF
+name: Ibuprofen NGK spoof
 on:
   push:
     branches: [ibu419]
@@ -23,14 +23,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison flex libssl-dev libelf-dev gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
           git clone --depth 1 https://github.com/kdrag0n/proton-clang "$HOME/clang"
-      - name: Transplant eBPF AKEDORE
+      - name: Palsukan versi 5.10
         run: |
-          git fetch -q --depth 1 https://github.com/Kyooyoukiee/kernel_419_xiaomi_beryllium 8cad244cc9ed62d78c44f372fffa23214670d468
-          A=FETCH_HEAD
-          git ls-tree -r --name-only $A -- kernel/bpf include/linux net/bpf include/uapi/linux |
-            grep -E '^(kernel/bpf|net/bpf)/|/(bpf|btf)[^/]*\.h$|^include/linux/(filter|skmsg)\.h$' > /tmp/files
-          printf "%s\n" net/core/filter.c include/linux/capability.h include/uapi/linux/capability.h security/selinux/include/classmap.h >> /tmp/files
-          git checkout $A -- $(cat /tmp/files)
           python3 - <<'PY'
           p='kernel/sys.c'; s=open(p).read()
           old='memcpy(&tmp, utsname(), sizeof(tmp));\n'
@@ -41,7 +35,7 @@ jobs:
                '\t\tstrcpy(tmp.release, "5.10.245");\n')
           open(p,'w').write(s[:j]+add+s[j:])
           PY
-          git diff --cached --stat | tail -1
+          git diff --stat | tail -1
       - name: Fetch submodules
         run: |
           get() { rm -rf "$1"; git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
@@ -84,10 +78,10 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-4.19-bpf-noSU-fw${{ matrix.touch }}
+          name: ibuprofen-4.19-spoof-noSU-fw${{ matrix.touch }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: ngk-bpf-log-${{ matrix.touch }}
+          name: ngk-spoof-log-${{ matrix.touch }}
           path: build.log
