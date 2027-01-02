@@ -36,6 +36,15 @@ jobs:
           open(p,'w').write(s[:j]+add+s[j:])
           PY
           git diff --stat | tail -1
+      - name: Pencatat log ramoops
+        run: |
+          python3 - <<'PY'
+          import base64
+          p='fs/pstore/ram.c'; s=open(p).read()
+          blk=base64.b64decode('I2luY2x1ZGUgPGxpbnV4L21lbWJsb2NrLmg+CgpzdHJ1Y3QgcmFtb29wc19wbGF0Zm9ybV9kYXRhIHJhbW9vcHNfZGF0YTsKc3RhdGljIHN0cnVjdCBwbGF0Zm9ybV9kZXZpY2UgcmFtb29wc19kZXYgID0gewoJLm5hbWUgPSAicmFtb29wcyIsCgkuZGV2ID0gewoJCS5wbGF0Zm9ybV9kYXRhID0gJnJhbW9vcHNfZGF0YSwKCX0sCn07CgpzdGF0aWMgaW50IF9faW5pdCByYW1vb3BzX21lbXJlc2VydmUoY2hhciAqcCkKewoJdW5zaWduZWQgbG9uZyBzaXplOwoKCWlmICghcCkKCQlyZXR1cm4gMTsKCglzaXplID0gbWVtcGFyc2UocCwgJnApICYgUEFHRV9NQVNLOwoJcmFtb29wc19kYXRhLm1lbV9zaXplID0gc2l6ZTsKCXJhbW9vcHNfZGF0YS5tZW1fYWRkcmVzcyA9IDB4QjAwMDAwMDA7CglyYW1vb3BzX2RhdGEuY29uc29sZV9zaXplID0gc2l6ZSAvIDI7CglyYW1vb3BzX2RhdGEucG1zZ19zaXplID0gc2l6ZSAvIDI7CglyYW1vb3BzX2RhdGEuZHVtcF9vb3BzID0gMTsKCglwcl9pbmZvKCJtc21fcmVzZXJ2ZV9yYW1vb3BzX21lbW9yeSBhZGRyPSVsbHgsc2l6ZT0lbHhcbiIsCgkJcmFtb29wc19kYXRhLm1lbV9hZGRyZXNzLCByYW1vb3BzX2RhdGEubWVtX3NpemUpOwoJcHJfaW5mbygibXNtX3Jlc2VydmVfcmFtb29wc19tZW1vcnkgcmVjb3JkX3NpemU9JWx4LGZ0cmFjZV9zaXplPSVseFxuIiwKCQlyYW1vb3BzX2RhdGEucmVjb3JkX3NpemUsIHJhbW9vcHNfZGF0YS5mdHJhY2Vfc2l6ZSk7CgoJbWVtYmxvY2tfcmVzZXJ2ZShyYW1vb3BzX2RhdGEubWVtX2FkZHJlc3MsIHJhbW9vcHNfZGF0YS5tZW1fc2l6ZSk7CgoJcmV0dXJuIDA7Cn0KZWFybHlfcGFyYW0oInJhbW9vcHNfbWVtcmVzZXJ2ZSIsIHJhbW9vcHNfbWVtcmVzZXJ2ZSk7CgpzdGF0aWMgaW50IF9faW5pdCBtc21fcmVnaXN0ZXJfcmFtb29wc19kZXZpY2Uodm9pZCkKewoJcHJfaW5mbygibXNtX3JlZ2lzdGVyX3JhbW9vcHNfZGV2aWNlXG4iKTsKCWlmIChwbGF0Zm9ybV9kZXZpY2VfcmVnaXN0ZXIoJnJhbW9vcHNfZGV2KSkKCQlwcl9pbmZvKCJVbmFibGUgdG8gcmVnaXN0ZXIgcmFtb29wcyBwbGF0Zm9ybSBkZXZpY2VcbiIpOwoJcmV0dXJuIDA7Cn0KY29yZV9pbml0Y2FsbChtc21fcmVnaXN0ZXJfcmFtb29wc19kZXZpY2UpOwoK').decode()
+          i=s.index('static int __init ramoops_init(void)')
+          open(p,'w').write(s[:i]+blk+s[i:])
+          PY
       - name: Fetch submodules
         run: |
           get() { rm -rf "$1"; git init -q "$1"; git -C "$1" fetch -q --depth 1 "https://github.com/$2" "$3"; git -C "$1" checkout -q FETCH_HEAD; }
@@ -78,7 +87,7 @@ jobs:
           AK
       - uses: actions/upload-artifact@v4
         with:
-          name: ibuprofen-4.19-spoof-noSU-fw${{ matrix.touch }}
+          name: ibuprofen-4.19-log-noSU-fw${{ matrix.touch }}
           path: ak3/*
       - uses: actions/upload-artifact@v4
         if: failure()
